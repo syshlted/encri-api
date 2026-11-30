@@ -38,6 +38,9 @@ records are in `docs/decisions/`.
 - **Its public API is `api/encri-registry.api`**, dumped and checked like the client's. (L16)
 - **Encri Files is the one entry**: developer SystemHalted, its source on GitHub, the certificate `BA:30:D5:EE…4C:CC:49`,
   all five rights, from version 1000, its first. (L22)
+- **encriox is the second**, on the branch `registry-encriox` until it is reviewed: under a key of its own,
+  `EB:4C:BE:30…E1:4F`, for `read write create delete`, from `2016198656`, a Fenix version code of 2026-11-27's first
+  hour. (L28)
 - **`FINGERPRINTS.md` lists each app's package and signing certificate**, as a table and as AppVerifier's lines, and
   the code transparency key's certificate, with how to check each. It goes out inside the first `v*` tag, which is
   GPG-signed. Upload keys are not in it: they prove nothing to a user. Encri Files' repository carries the same file.

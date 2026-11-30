@@ -9,7 +9,8 @@ An app that is not listed can be let in too, without the label — a build someb
 signed with their own key, for one. The one thing an entry takes away is a version it refuses: encri does
 not let that build in at all.
 
-**It lists one app**, encri's own file manager, since 2026-10-28 (L22).
+**It lists two apps**: encri's own file manager, since 2026-10-28 (L22), and encriox, the suite's browser, under a
+key of its own (L28).
 
 ## Adding an app
 

@@ -83,6 +83,12 @@ branch `leases-and-append`, beside L28's `registry-encriox`. Their commit was re
 key, and the worktree that held them was removed uncommitted; they were restored on 2026-12-05 from that session's
 transcript, word for word.
 
+### encriox's entry, for review (2026-11-27)
+
+**L28**, flagged for veto, on the branch `registry-encriox`: `registry/com.systemhalted.encriox.app`, encriox under
+its own key, `EB:4C:BE:30…E1:4F`, for `read write create delete` from version `2016198656`, and both its certificates
+in `FINGERPRINTS.md`. The validator says it back. encri recognizes it once its pin names a commit that has it.
+
 ### The backup app's surface is designed (2026-11-23)
 
 **L27**, flagged for veto: Encri Backup serves its folder to encri as a binder of its own, the five operations a
