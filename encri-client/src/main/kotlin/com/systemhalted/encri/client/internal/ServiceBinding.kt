@@ -9,6 +9,7 @@ import android.os.RemoteException
 import com.systemhalted.encri.api.IEncriService
 import com.systemhalted.encri.client.ConnectResult
 import com.systemhalted.encri.client.EncriConnection
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -20,6 +21,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * Android rebinds by itself after encri's process restarts, with a new binder; [service] is whichever
  * binder is current, and null between the two. Sessions opened on the old one died with it, and say so.
+ * After an update or an uninstall of encri it does not: the binding is dead ([onBindingDied]), and only a
+ * new connection reaches the new encri.
  */
 internal class ServiceBinding internal constructor(
     private val context: Context,
@@ -108,6 +111,23 @@ internal class ServiceBinding internal constructor(
                 binding.unbind()
                 return ConnectResult.Unavailable("encri's service could not be bound")
             }
+            return try {
+                answered(binding, context, io, expectedPackage)
+            } catch (cancelled: CancellationException) {
+                // Left bound, the binding would keep encri's process alive for as long as this one.
+                binding.unbind()
+                throw cancelled
+            }
+        }
+
+        /** What encri's service, bound, answers: who it is and which contract it speaks. */
+        @Suppress("ReturnCount", "SwallowedException") // One return per way a connection does not happen.
+        private suspend fun answered(
+            binding: ServiceBinding,
+            context: Context,
+            io: CoroutineDispatcher,
+            expectedPackage: String,
+        ): ConnectResult {
             val binder = withTimeoutOrNull(BIND_TIMEOUT_MILLIS) { binding.first.await() }
             val service = binding.service
             if (binder == null || service == null) {

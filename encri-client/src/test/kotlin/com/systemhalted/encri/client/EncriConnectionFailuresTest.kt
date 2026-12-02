@@ -12,6 +12,7 @@ import com.systemhalted.encri.client.internal.sha256Hex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -69,6 +70,20 @@ class EncriConnectionFailuresTest {
         installEncri(context, ENCRI)
         shadowOf(context).setThrowInBindService(SecurityException("not allowed"))
         assertEquals(ConnectResult.Unavailable("not allowed"), connect())
+    }
+
+    @Test
+    fun `a connect cancelled while encri starts lets go of the binding`() {
+        installEncri(context, ENCRI)
+        serveEncri(FakeService())
+        val connecting =
+            CoroutineScope(Dispatchers.IO).async {
+                Encri.connect(context, EncriTrust.alsoTrusting(digest(ENCRI)), Dispatchers.IO)
+            }
+        // The main looper is not run, so encri's answer to the bind never arrives.
+        while (shadowOf(context).boundServiceConnections.isEmpty()) Thread.sleep(POLL_MILLIS)
+        runBlocking { connecting.cancelAndJoin() }
+        assertEquals(1, shadowOf(context).unboundServiceConnections.size)
     }
 
     @Test
