@@ -25,7 +25,8 @@ internal class BackupListener : IBackupListener.Stub() {
     /** Starts listening for a new run's end, before the run is asked for, since its end may come first. */
     fun begin() {
         ending = CompletableDeferred()
-        while (progress.tryReceive().isSuccess) Unit
+        // Each receive is the work: it drops progress a run before this one left unread.
+        while (progress.tryReceive().isSuccess) continue
     }
 
     /** encri's process went away: a run being waited on has ended without a word. */
