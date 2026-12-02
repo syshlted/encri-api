@@ -226,6 +226,30 @@ class EncriSessionTest {
         }
 
     @Test
+    fun `a writer that closes its stream and then fails saves nothing`() =
+        runTest {
+            val target = File.createTempFile("write", ".bin")
+            val given = ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_WRITE_ONLY)
+            fake.write = { _, _ ->
+                DescriptorResult().apply {
+                    status = IEncriService.STATUS_OK
+                    descriptor = given
+                }
+            }
+            var openAfterClose = false
+            val written =
+                session().write("w") { out ->
+                    out.use { it.write(CONTENT) }
+                    // A clean close of the pipe is what tells encri to save; only write() may give it.
+                    openAfterClose = given.fileDescriptor.valid()
+                    throw IOException("the source went away")
+                }
+            assertTrue("the writer's close closed the pipe", openAfterClose)
+            assertEquals(EncriResult.Failed(Failure.CANCELLED, "the source went away"), written)
+            target.delete()
+        }
+
+    @Test
     fun `a write encri refused part way is told encri's reason`() =
         runTest {
             val target = File.createTempFile("write", ".bin")

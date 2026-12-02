@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.BufferedOutputStream
+import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
@@ -133,7 +134,9 @@ public class EncriSession private constructor(
      * (L11). Writes go over a pipe in 64 KiB pieces, so the stream is sequential: it does not seek.
      *
      * **A write that does not finish is never saved.** If [writer] throws, or the coroutine is cancelled,
-     * the write is abandoned and the document is left as it was.
+     * the write is abandoned and the document is left as it was. The write is saved when [writer] returns,
+     * never when it closes the stream: there `close` only flushes, so `use` that ends in a failure saves
+     * nothing either.
      */
     @Suppress("TooGenericExceptionCaught") // Whatever stops the writer, the write is abandoned.
     public suspend fun write(
@@ -155,7 +158,7 @@ public class EncriSession private constructor(
                 }
             val stream = BufferedOutputStream(ParcelFileDescriptor.AutoCloseOutputStream(opened), PIECE)
             try {
-                writer(stream)
+                writer(OnlyFlushedByClose(stream))
                 stream.close()
             } catch (cancelled: CancellationException) {
                 // Closed with an error, not closed: encri saves nothing a writer did not finish.
@@ -445,4 +448,20 @@ public class EncriSession private constructor(
         private fun flagsOf(onNameTaken: NameConflict): Int =
             if (onNameTaken == NameConflict.PICK_FREE_NAME) IEncriService.FLAG_FREE_NAME else 0
     }
+}
+
+/**
+ * The writer's stream, whose `close` only flushes. Closing the pipe is how encri is told a write is done
+ * and may be saved (L11), so only [EncriSession.write] closes it, once the writer has returned.
+ */
+private class OnlyFlushedByClose(
+    stream: OutputStream,
+) : FilterOutputStream(stream) {
+    override fun write(
+        b: ByteArray,
+        off: Int,
+        len: Int,
+    ) = out.write(b, off, len)
+
+    override fun close() = flush()
 }
