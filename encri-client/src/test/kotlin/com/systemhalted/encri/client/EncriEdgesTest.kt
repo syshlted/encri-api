@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
@@ -212,6 +213,28 @@ class EncriEdgesTest {
             writing.cancel()
             runCurrent()
             assertTrue(writing.isCancelled)
+            target.delete()
+        }
+
+    @Test
+    fun `a read whose caller is cancelled while encri opens it closes what encri sent`() =
+        runTest {
+            val target = File.createTempFile("read", ".bin")
+            val sent = ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_ONLY)
+            lateinit var reading: Job
+            fake.read = {
+                // The caller goes while the call is in flight, and encri's answer arrives after it.
+                reading.cancel()
+                DescriptorResult().apply {
+                    status = IEncriService.STATUS_OK
+                    descriptor = sent
+                }
+            }
+            val session = session()
+            reading = async { session.openRead("r") }
+            runCurrent()
+            assertTrue(reading.isCancelled)
+            assertFalse("the descriptor encri sent was left open", sent.fileDescriptor.valid())
             target.delete()
         }
 

@@ -125,9 +125,7 @@ public class EncriSession private constructor(
      * revoked or access is turned off (encri D10).
      */
     public suspend fun openRead(documentId: String): EncriResult<ParcelFileDescriptor> =
-        call({ it.openRead(documentId) }, { it.status }, { it.message }) {
-            requireNotNull(it.descriptor) { "encri opened a document and sent no descriptor" }
-        }
+        descriptor("encri opened a document and sent no descriptor") { it.openRead(documentId) }
 
     /**
      * Replaces the document's content with what [writer] writes, and answers once encri has saved it
@@ -339,8 +337,24 @@ public class EncriSession private constructor(
         return EncriResult.Ok(documentOf(entry))
     }
 
-    private suspend fun descriptor(ask: (IEncriSession) -> DescriptorResult?): EncriResult<ParcelFileDescriptor> =
-        call(ask, { it.status }, { it.message }) { requireNotNull(it.descriptor) { "encri sent no descriptor" } }
+    /**
+     * A descriptor encri opens. A caller cancelled while encri opens it never gets it, so it is closed here:
+     * left to the collector, a read would go on serving across a lock (encri D103).
+     */
+    private suspend fun descriptor(
+        missing: String = "encri sent no descriptor",
+        ask: (IEncriSession) -> DescriptorResult?,
+    ): EncriResult<ParcelFileDescriptor> {
+        var sent: ParcelFileDescriptor? = null
+        try {
+            return call(ask, { it.status }, { it.message }) { answer ->
+                requireNotNull(answer.descriptor) { missing }.also { sent = it }
+            }
+        } catch (cancelled: CancellationException) {
+            runCatching { sent?.close() }
+            throw cancelled
+        }
+    }
 
     /**
      * One request: asked off the caller's thread, and answered as [transform] makes of a success or as the
