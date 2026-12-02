@@ -38,7 +38,13 @@ public data class EncriDocument(
     val childCount: Int?,
     /** Whether [EncriSession.thumbnail] can make a preview of it. */
     val thumbnailable: Boolean,
-)
+) {
+    /** Everything but [name], which a log or a crash report would carry out of the vault (encri D8). */
+    override fun toString(): String =
+        "EncriDocument(id=$id, parentId=$parentId, mimeType=$mimeType, isFolder=$isFolder, sizeBytes=$sizeBytes, " +
+            "createdMillis=$createdMillis, modifiedMillis=$modifiedMillis, childCount=$childCount, " +
+            "thumbnailable=$thumbnailable)"
+}
 
 /** What the user allowed this app: its rights, and the folder its access is rooted at. */
 public data class EncriGrant(

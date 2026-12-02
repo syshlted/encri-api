@@ -12,7 +12,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -58,6 +60,16 @@ class ContractMappingTest {
         assertEquals(3, documentOf(entry("f", folder = true)).childCount)
         assertNull(documentOf(entry("d")).childCount)
         assertNull(documentOf(entry("f", folder = true).apply { childCount = -1 }).childCount)
+    }
+
+    @Test
+    fun `a document printed, or anything holding one, does not print its name`() {
+        val document = documentOf(entry("d", name = "biopsy-results.pdf"))
+        val grant = EncriGrant(setOf(Right.READ), document)
+        assertEquals("biopsy-results.pdf", document.name)
+        assertFalse(document.toString().contains("biopsy"))
+        assertFalse(grant.toString().contains("biopsy"))
+        assertTrue(document.toString().contains("id=d"))
     }
 
     @Test
