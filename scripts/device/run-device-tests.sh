@@ -17,6 +17,7 @@ set -euo pipefail
 
 serial=${1:?usage: run-device-tests.sh <serial> [encri-debug.apk]}
 encri_apk=${2:-}
+# shellcheck disable=SC2206 # ADB may carry arguments of its own, as ADB="adb -P 5038".
 adb=(${ADB:-adb} -s "$serial")
 root=$(cd "$(dirname "$0")/../.." && pwd)
 apk="$root/encri-client/build/outputs/apk/androidTest/debug/encri-client-debug-androidTest.apk"
