@@ -4,6 +4,23 @@ What happened, newest first. Why is in `docs/decisions/`, and what is next is in
 
 ## Unreleased
 
+### A security review, with open-source tools first (2026-12-02)
+
+**Completed.** encri's review of the suite (encri's roadmap, its queue of 2026-12-02) ran over the contract and the
+client: Android Lint, ktlint, detekt, semgrep, gitleaks, osv-scanner, zizmor and actionlint, then a review by reading.
+
+**Fixed:**
+- the workflows left the job's token in every checkout (`84b284f`, zizmor);
+- `write` committed when the writer closed its stream, so a writer that closed and then failed saved half a document.
+  The stream the writer gets now only flushes at close (`cf5ee65`);
+- a call cancelled after encri sent a descriptor leaked it (`2bcc4fc`), and a connect cancelled after the bind kept the
+  binding, and encri's process, until the client's died (`0a94eb8`);
+- `EncriDocument`'s `toString` printed the document's name, against encri D8 and D19 (`32bee7d`);
+- a compiler warning (`13a253c`).
+
+**Known issues:** `unlockIntent()` and `authorizationIntent()` do not check that encri is the trusted one, though
+`setUpBackupIntent` does: in the roadmap's *Bugs*. Nothing is pushed.
+
 ### The backup app's surface is designed (2026-11-23)
 
 **L27**, flagged for veto: Encri Backup serves its folder to encri as a binder of its own, the five operations a

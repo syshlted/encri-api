@@ -117,7 +117,10 @@ item 3~~ **was built 2026-10-23 as encri D120**.
 
 ## Bugs
 
-Empty.
+- **S3 — `unlockIntent()` and `authorizationIntent()` skip the trust check** that `setUpBackupIntent` makes. Found by
+  encri's security review, 2026-12-02. An app that shows its unlock button from saved state, after encri was replaced
+  by a look-alike package, sends the user to type the vault's passphrase into it. The candidate is
+  `setUpBackupIntent`'s gate on each, which adds to the contract's client, so it is a decision for this log.
 
 ## Later
 
