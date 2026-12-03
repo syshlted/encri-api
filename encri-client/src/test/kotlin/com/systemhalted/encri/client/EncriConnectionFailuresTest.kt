@@ -143,7 +143,7 @@ class EncriConnectionFailuresTest {
         }
     }
 
-    /** Each screen asks the user for something, so none is ever asked of a lookalike, or of nothing (L30). */
+    /** Each screen asks the user for something, so none is ever asked of a lookalike, or of nothing (L33). */
     @Test
     fun `no screen is asked of an encri this app does not trust, or of none`() {
         fun screens() =

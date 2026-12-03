@@ -17,7 +17,7 @@ still grows before its first tag, as it changed under L19. An encri that predate
 That is only development builds, and a client finds out by resolving the Intent before it offers an entry. That
 works against any installed encri, and is cheaper than a version for three entries.
 
-**The client gives an Intent for each** (*amended by L30, 2026-12-03:* for an encri the app trusts, and null
+**The client gives an Intent for each** (*amended by L33, 2026-12-03:* for an encri the app trusts, and null
 otherwise): `Encri.backupsIntent()`, `saveBackupFileIntent()` and `restoreIntent()`,
 beside `unlockIntent()`. Each carries the action and the package and nothing else, because encri reads nothing from
 it (encri D123). A field the client could fill would be one encri ignores, or one an app could aim the screen with.
@@ -37,7 +37,7 @@ three lines.
 
 ## Amended since, as recorded in `amendments.md`
 
-- **L20's Intents for the backup screens are given only for an encri the app trusts, by L30 (2026-12-03)**:
+- **L20's Intents for the backup screens are given only for an encri the app trusts, by L33 (2026-12-03)**:
   `saveBackupFileIntent` and `restoreIntent` take the app's `Context` and an `EncriTrust`, and are null otherwise.
 - **L20's three backup screens are two, by L21 (2026-10-27).** `ACTION_BACKUPS` and `Encri.backupsIntent()` left the
   contract before its first release, with the scheduled backup that left encri (encri D137). `ACTION_SAVE_BACKUP_FILE`

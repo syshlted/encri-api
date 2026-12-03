@@ -1,8 +1,10 @@
-# L30 — Every Intent for one of encri's screens is given only for an encri the app trusts
+# L33 — Every Intent for one of encri's screens is given only for an encri the app trusts
 
 *2026-12-03 · accepted: the user asked for the fix on 2026-12-03, after encri's security review of 2026-12-02 found
 the gap; **flagged for veto on its shape** (below). **Amends L12**, whose trust check guarded the bind alone, and
-**L20**, whose screens' Intents were given whatever was installed. The contract and its version do not change.*
+**L20**, whose screens' Intents were given whatever was installed. The contract and its version do not change.
+Committed as L30 in `3fb20b2` and renumbered the same day, because the leases' designs on `leases-and-append` hold L29
+to L32.*
 
 #### The gap
 

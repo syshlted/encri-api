@@ -38,7 +38,7 @@ when (val connected = Encri.connect(context)) {
 
 Backup files stay in encri: `Encri.saveBackupFileIntent(context)` and `restoreIntent(context)` open encri's own
 screens for them with `startActivity`, and need no session (L20, L21). Every screen's Intent is null unless the encri
-installed is one the app trusts, so a lookalike is never sent the user (L30).
+installed is one the app trusts, so a lookalike is never sent the user (L33).
 
 An app needs Kotlin 2.1 or newer (L17), and R8 needs no rules for the library (L18).
 

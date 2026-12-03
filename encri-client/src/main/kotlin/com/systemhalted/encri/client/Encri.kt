@@ -32,7 +32,7 @@ import kotlinx.coroutines.Dispatchers
  * Nothing here is safe on the main thread except the intents: [connect] and everything after it is
  * `suspend` and moves its own work off the caller's thread.
  *
- * **Every Intent for one of encri's screens is null unless encri is installed and trusted** (L30), checked as
+ * **Every Intent for one of encri's screens is null unless encri is installed and trusted** (L33), checked as
  * [connect] checks it, because each screen asks the user for something a lookalike must never see.
  */
 public object Encri {
@@ -85,7 +85,7 @@ public object Encri {
      *
      * **What the user allows replaces the app's grant** with exactly [rights], so ask for every right the
      * app means to keep, not only the one it lacks; and it ends every session the app holds, each of which
-     * hears [VaultEvent.Ended]. A refusal changes nothing (L23). Null unless [trust] accepts encri (L30).
+     * hears [VaultEvent.Ended]. A refusal changes nothing (L23). Null unless [trust] accepts encri (L33).
      */
     public fun authorizationIntent(
         context: Context,
@@ -109,7 +109,7 @@ public object Encri {
     /**
      * What an app starts with `startActivityForResult` to have the user unlock the vault, on encri's own
      * screen. It answers `RESULT_OK` once the vault is unlocked. Null unless [trust] accepts encri, because
-     * the user types the vault's passphrase into whatever answers it (L30).
+     * the user types the vault's passphrase into whatever answers it (L33).
      */
     public fun unlockIntent(
         context: Context,
@@ -123,7 +123,7 @@ public object Encri {
      * Backup files stay in encri, so the passphrase that opens one is typed on encri's screen and never in
      * this app. Start it with `startActivity`; it needs no session, reads nothing from the Intent and answers
      * no result. An encri older than this library may not have the screen: resolve the Intent with
-     * `PackageManager.resolveActivity` before offering the entry. Null unless [trust] accepts encri (L30).
+     * `PackageManager.resolveActivity` before offering the entry. Null unless [trust] accepts encri (L33).
      */
     public fun saveBackupFileIntent(
         context: Context,
@@ -177,7 +177,7 @@ public object Encri {
     }
 }
 
-/** [intent], built only once encri is known to be installed and trusted, and addressed to its package (L30). */
+/** [intent], built only once encri is known to be installed and trusted, and addressed to its package (L33). */
 private inline fun ifTrusted(
     context: Context,
     trust: EncriTrust,

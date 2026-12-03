@@ -6,10 +6,10 @@ Each entry corrects a record. Its bold lead names the record possessively ("L20'
 
 ## Amendments
 
-- **L12's check before the bind is made before every screen's Intent as well, by L30 (2026-12-03)**:
+- **L12's check before the bind is made before every screen's Intent as well, by L33 (2026-12-03)**:
   `authorizationIntent` and `unlockIntent` take the app's `Context` and an `EncriTrust`, and are null unless the encri
   installed is one the app trusts.
-- **L20's Intents for the backup screens are given only for an encri the app trusts, by L30 (2026-12-03)**:
+- **L20's Intents for the backup screens are given only for an encri the app trusts, by L33 (2026-12-03)**:
   `saveBackupFileIntent` and `restoreIntent` take the app's `Context` and an `EncriTrust`, and are null otherwise.
 - **L11's locked vault, which refused every app, is amended by L27 (2026-11-23)**: the backup app's session,
   `openBackup`, opens while the vault is locked. It is recognized from a record kept outside the vault's seal, and it
