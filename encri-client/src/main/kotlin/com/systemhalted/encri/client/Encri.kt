@@ -31,6 +31,9 @@ import kotlinx.coroutines.Dispatchers
  *
  * Nothing here is safe on the main thread except the intents: [connect] and everything after it is
  * `suspend` and moves its own work off the caller's thread.
+ *
+ * **Every Intent for one of encri's screens is null unless encri is installed and trusted** (L30), checked as
+ * [connect] checks it, because each screen asks the user for something a lookalike must never see.
  */
 public object Encri {
     /** encri's package. Pinned here rather than looked up, so a lookalike cannot answer in its place. */
@@ -82,12 +85,16 @@ public object Encri {
      *
      * **What the user allows replaces the app's grant** with exactly [rights], so ask for every right the
      * app means to keep, not only the one it lacks; and it ends every session the app holds, each of which
-     * hears [VaultEvent.Ended]. A refusal changes nothing (L23).
+     * hears [VaultEvent.Ended]. A refusal changes nothing (L23). Null unless [trust] accepts encri (L30).
      */
-    public fun authorizationIntent(rights: Set<Right>): Intent =
-        Intent(Contract.ACTION_AUTHORIZE)
-            .setPackage(PACKAGE)
-            .putExtra(Contract.EXTRA_RIGHTS, bitsOf(rights + Right.READ))
+    public fun authorizationIntent(
+        context: Context,
+        rights: Set<Right>,
+        trust: EncriTrust = EncriTrust.DEFAULT,
+    ): Intent? =
+        ifTrusted(context, trust) {
+            Intent(Contract.ACTION_AUTHORIZE).putExtra(Contract.EXTRA_RIGHTS, bitsOf(rights + Right.READ))
+        }
 
     /** The rights the user allowed, or null if they did not allow the app in. */
     public fun authorizationResult(
@@ -101,9 +108,13 @@ public object Encri {
 
     /**
      * What an app starts with `startActivityForResult` to have the user unlock the vault, on encri's own
-     * screen. It answers `RESULT_OK` once the vault is unlocked.
+     * screen. It answers `RESULT_OK` once the vault is unlocked. Null unless [trust] accepts encri, because
+     * the user types the vault's passphrase into whatever answers it (L30).
      */
-    public fun unlockIntent(): Intent = Intent(Contract.ACTION_UNLOCK).setPackage(PACKAGE)
+    public fun unlockIntent(
+        context: Context,
+        trust: EncriTrust = EncriTrust.DEFAULT,
+    ): Intent? = ifTrusted(context, trust) { Intent(Contract.ACTION_UNLOCK) }
 
     /**
      * encri's screen that saves a backup file of the whole vault, for a *Save a backup file* entry (encri D123,
@@ -112,15 +123,21 @@ public object Encri {
      * Backup files stay in encri, so the passphrase that opens one is typed on encri's screen and never in
      * this app. Start it with `startActivity`; it needs no session, reads nothing from the Intent and answers
      * no result. An encri older than this library may not have the screen: resolve the Intent with
-     * `PackageManager.resolveActivity` before offering the entry.
+     * `PackageManager.resolveActivity` before offering the entry. Null unless [trust] accepts encri (L30).
      */
-    public fun saveBackupFileIntent(): Intent = Intent(Contract.ACTION_SAVE_BACKUP_FILE).setPackage(PACKAGE)
+    public fun saveBackupFileIntent(
+        context: Context,
+        trust: EncriTrust = EncriTrust.DEFAULT,
+    ): Intent? = ifTrusted(context, trust) { Intent(Contract.ACTION_SAVE_BACKUP_FILE) }
 
     /**
      * encri's screen that restores a backup file into the vault, beside what is there, for a *Restore*
      * entry. The user picks the file in the system picker. As [saveBackupFileIntent].
      */
-    public fun restoreIntent(): Intent = Intent(Contract.ACTION_RESTORE).setPackage(PACKAGE)
+    public fun restoreIntent(
+        context: Context,
+        trust: EncriTrust = EncriTrust.DEFAULT,
+    ): Intent? = ifTrusted(context, trust) { Intent(Contract.ACTION_RESTORE) }
 
     /**
      * What the backup app starts with `startActivityForResult` to set the vault's backup up in [folder], on
@@ -137,15 +154,14 @@ public object Encri {
         folder: BackupFolder,
         authority: String,
         trust: EncriTrust = EncriTrust.DEFAULT,
-    ): Intent? {
-        if (availability(context, trust) != Availability.Ready) return null
-        val extras =
-            Bundle().apply { putBinder(Contract.EXTRA_BACKUP_FOLDER, FolderStub(folder, uidOf(context, PACKAGE))) }
-        return Intent(Contract.ACTION_SET_UP_BACKUP)
-            .setPackage(PACKAGE)
-            .putExtras(extras)
-            .putExtra(Contract.EXTRA_BACKUP_FOLDER_AUTHORITY, authority)
-    }
+    ): Intent? =
+        ifTrusted(context, trust) {
+            val extras =
+                Bundle().apply { putBinder(Contract.EXTRA_BACKUP_FOLDER, FolderStub(folder, uidOf(context, PACKAGE))) }
+            Intent(Contract.ACTION_SET_UP_BACKUP)
+                .putExtras(extras)
+                .putExtra(Contract.EXTRA_BACKUP_FOLDER_AUTHORITY, authority)
+        }
 
     /** What encri's set-up screen did, or null if it set nothing up. */
     public fun backupSetUpResult(
@@ -160,6 +176,13 @@ public object Encri {
         }
     }
 }
+
+/** [intent], built only once encri is known to be installed and trusted, and addressed to its package (L30). */
+private inline fun ifTrusted(
+    context: Context,
+    trust: EncriTrust,
+    intent: () -> Intent,
+): Intent? = if (Encri.availability(context, trust) == Availability.Ready) intent().setPackage(Encri.PACKAGE) else null
 
 /** Whether encri can be connected to. */
 public sealed interface Availability {

@@ -47,9 +47,11 @@ is level 1; full records are in `docs/decisions/`.
   (L12)
 - **The library declares `<queries>` for encri's package**, merged into the app's manifest: from API 30 an app sees
   only the packages it declares. (L12)
-- **The Intents for encri's screens carry the action and the package, and nothing else.** `authorizationIntent(rights)`
-  and `unlockIntent()` are started for a result; `saveBackupFileIntent()` and `restoreIntent()` with `startActivity`,
-  and need no connection or session. (L12, L20, L21)
+- **The Intents for encri's screens carry the action and the package, and nothing else.** `authorizationIntent` and
+  `unlockIntent` are started for a result; `saveBackupFileIntent` and `restoreIntent` with `startActivity`, and need
+  no connection or session. (L12, L20, L21)
+- **Every screen's Intent is null unless encri is installed and trusted**, checked as `connect` checks it, by one
+  private `ifTrusted` that builds them all: each takes the app's `Context` and an `EncriTrust`. (L30)
 - **An app asks for every right it means to keep.** What the user allows replaces the grant and ends the app's
   sessions, so a client waits for the session that replaces the one encri ends; `authorizationIntent` says so. (L23)
 - **The callbacks that never read the `ComponentName` accept null**, because Robolectric's unbind passes none. (L13)
@@ -90,6 +92,7 @@ is level 1; full records are in `docs/decisions/`.
 | | Why it matters here |
 |---|---|
 | L12 | What the client is; five veto flags |
+| L30 | Every screen's Intent only for a trusted encri; one veto flag |
 | L5 | The client hides the contract |
 | L16 | The public API dump and its check |
 | L22 | `RELEASE_CERTIFICATES` holds encri's release certificate; one veto flag |

@@ -116,7 +116,8 @@ class EncriConnectionFailuresTest {
 
     @Test
     fun `the unlock is asked of encri's own screen`() {
-        val unlock: Intent = Encri.unlockIntent()
+        installEncri(context, ENCRI)
+        val unlock: Intent = Encri.unlockIntent(context, trusting())!!
         assertEquals(IEncriService.ACTION_UNLOCK, unlock.action)
         assertEquals(IEncriService.PACKAGE, unlock.`package`)
     }
@@ -127,10 +128,11 @@ class EncriConnectionFailuresTest {
      */
     @Test
     fun `the backup screens are asked of encri's own package, carrying nothing`() {
+        installEncri(context, ENCRI)
         val asked =
             mapOf(
-                IEncriService.ACTION_SAVE_BACKUP_FILE to Encri.saveBackupFileIntent(),
-                IEncriService.ACTION_RESTORE to Encri.restoreIntent(),
+                IEncriService.ACTION_SAVE_BACKUP_FILE to Encri.saveBackupFileIntent(context, trusting())!!,
+                IEncriService.ACTION_RESTORE to Encri.restoreIntent(context, trusting())!!,
             )
         asked.forEach { (action, intent) ->
             assertEquals(action, intent.action)
@@ -139,6 +141,21 @@ class EncriConnectionFailuresTest {
             assertNull(action, intent.extras)
             assertNull(action, intent.component)
         }
+    }
+
+    /** Each screen asks the user for something, so none is ever asked of a lookalike, or of nothing (L30). */
+    @Test
+    fun `no screen is asked of an encri this app does not trust, or of none`() {
+        fun screens() =
+            listOf(
+                Encri.unlockIntent(context),
+                Encri.authorizationIntent(context, setOf(Right.READ)),
+                Encri.saveBackupFileIntent(context),
+                Encri.restoreIntent(context),
+            )
+        assertEquals(listOf(null, null, null, null), screens())
+        installEncri(context, ENCRI)
+        assertEquals(listOf(null, null, null, null), screens())
     }
 
     /** Signs this test's own package with [signature], so `checkSignatures` can compare the two. */
@@ -154,8 +171,9 @@ class EncriConnectionFailuresTest {
         shadowOf(context.packageManager).installPackage(info)
     }
 
-    private fun connect(): ConnectResult =
-        onWorker { Encri.connect(context, EncriTrust.alsoTrusting(digest(ENCRI)), Dispatchers.IO) }
+    private fun connect(): ConnectResult = onWorker { Encri.connect(context, trusting(), Dispatchers.IO) }
+
+    private fun trusting() = EncriTrust.alsoTrusting(digest(ENCRI))
 
     private fun open(connection: EncriConnection): SessionOutcome = onWorker { connection.openSession() }
 

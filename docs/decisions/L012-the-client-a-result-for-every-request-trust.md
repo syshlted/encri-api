@@ -15,7 +15,8 @@ thread.
 signatures. kotlinx-coroutines 1.10.2 is the client's first runtime dependency besides the standard library, so it
 is in the lockfile and L10 scans it.
 
-**encri is checked before anything is bound** (encri D114). An app trusts an encri whose signing-certificate
+**encri is checked before anything is bound** (encri D114), *and, amended by L30 (2026-12-03), before any of its
+screens' Intents is given*. An app trusts an encri whose signing-certificate
 history holds a certificate it pinned, or one signed by its own key. The second is on by default, and it is how
 encri's file manager trusts encri without naming a key, debug builds included (encri D115). The history is
 read from `SigningInfo` from API 28 and from `PackageInfo.signatures` below it, and the library compares digests
@@ -80,6 +81,9 @@ what a failure halfway through a folder means.
 
 ## Amended since, as recorded in `amendments.md`
 
+- **L12's check before the bind is made before every screen's Intent as well, by L30 (2026-12-03)**:
+  `authorizationIntent` and `unlockIntent` take the app's `Context` and an `EncriTrust`, and are null unless the encri
+  installed is one the app trusts.
 - **L12 and L15's empty lists are filled by L22 (2026-10-28).** `EncriTrust.RELEASE_CERTIFICATES` holds encri's app
   signing certificate, `BA:30:D5:EE…4C:CC:49`, so an app trusts a released encri by default and not only one signed by
   its own key; and the registry lists Encri Files under that certificate.

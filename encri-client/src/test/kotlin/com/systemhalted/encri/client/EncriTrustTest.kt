@@ -2,7 +2,9 @@ package com.systemhalted.encri.client
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.Signature
 import com.systemhalted.encri.api.IEncriService
+import com.systemhalted.encri.client.internal.sha256Hex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -10,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** What an app names encri by, and what it asks the user with (L12). */
@@ -25,7 +28,11 @@ class EncriTrustTest {
 
     @Test
     fun `asking for access always asks for reading, and names encri`() {
-        val asked = Encri.authorizationIntent(setOf(Right.WRITE))
+        val context = RuntimeEnvironment.getApplication()
+        val encri = Signature(ByteArray(64) { 3 })
+        installEncri(context, encri)
+        val trust = EncriTrust.alsoTrusting(sha256Hex(encri.toByteArray()))
+        val asked = Encri.authorizationIntent(context, setOf(Right.WRITE), trust)!!
         assertEquals(IEncriService.PACKAGE, asked.`package`)
         assertEquals(
             IEncriService.RIGHT_READ or IEncriService.RIGHT_WRITE,

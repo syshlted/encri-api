@@ -27,8 +27,8 @@ when (val connected = Encri.connect(context)) {
                 val top = session.list(session.grant.scope.id)
             }
             SessionOutcome.NotAuthorized ->
-                startActivityForResult(Encri.authorizationIntent(setOf(Right.READ, Right.WRITE)), ASK)
-            SessionOutcome.Locked -> startActivityForResult(Encri.unlockIntent(), UNLOCK)
+                Encri.authorizationIntent(context, setOf(Right.READ, Right.WRITE))?.let { startActivityForResult(it, ASK) }
+            SessionOutcome.Locked -> Encri.unlockIntent(context)?.let { startActivityForResult(it, UNLOCK) }
             else -> Unit
         }
     }
@@ -36,8 +36,9 @@ when (val connected = Encri.connect(context)) {
 }
 ```
 
-Backup files stay in encri: `Encri.saveBackupFileIntent()` and `restoreIntent()` open encri's own screens for them
-with `startActivity`, and need no session (L20, L21).
+Backup files stay in encri: `Encri.saveBackupFileIntent(context)` and `restoreIntent(context)` open encri's own
+screens for them with `startActivity`, and need no session (L20, L21). Every screen's Intent is null unless the encri
+installed is one the app trusts, so a lookalike is never sent the user (L30).
 
 An app needs Kotlin 2.1 or newer (L17), and R8 needs no rules for the library (L18).
 

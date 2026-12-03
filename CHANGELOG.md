@@ -4,6 +4,14 @@ What happened, newest first. Why is in `docs/decisions/`, and what is next is in
 
 ## Unreleased
 
+### Every screen's Intent is given only for a trusted encri (2026-12-03)
+
+**L30**, flagged for veto on its shape: `authorizationIntent`, `unlockIntent`, `saveBackupFileIntent` and
+`restoreIntent` take the app's `Context` and an `EncriTrust`, as `setUpBackupIntent` does, and are null unless the
+encri installed is one the app trusts. Before, an app that offered one of these screens without connecting first could
+send the user to type the vault's passphrase into a lookalike installed under encri's package. Fixes the S3 that
+encri's security review left open. L12 and L20 are amended. Every app changes its call sites when it moves its pin.
+
 ### A security review, with open-source tools first (2026-12-02)
 
 **Completed.** encri's review of the suite (encri's roadmap, its queue of 2026-12-02) ran over the contract and the
