@@ -19,6 +19,7 @@ import com.systemhalted.encri.api.IEncriSession
 import com.systemhalted.encri.api.IThumbnailListener
 import com.systemhalted.encri.api.IVaultListener
 import com.systemhalted.encri.api.IWriteListener
+import com.systemhalted.encri.api.LeaseResult
 import com.systemhalted.encri.api.Outcome
 import com.systemhalted.encri.api.PageResult
 import com.systemhalted.encri.api.SessionResult
@@ -30,6 +31,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -397,6 +399,13 @@ internal class StandInSession(
         listener?.onStateChanged(IEncriService.STATE_LOCKED)
         return Outcome().apply { status = IEncriService.STATUS_OK }
     }
+
+    // The stand-in keeps no lease, so a renewal always finds a whole one (L29).
+    override fun renew(): LeaseResult =
+        LeaseResult().apply {
+            status = IEncriService.STATUS_OK
+            remainingMillis = TimeUnit.MINUTES.toMillis(IEncriService.LEASE_MINUTES_DEFAULT.toLong())
+        }
 
     override fun end() {
         work.shutdown()
