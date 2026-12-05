@@ -70,6 +70,8 @@ with what differs here. This brief is level 1; full records are in `docs/decisio
   published. Licensed Apache-2.0 (encri D115, flagged there). (L1)
 
 ## Traps already paid for
+- Kover's `koverCachedVerify` was cached and up to date by its filters, rules, binary reports and a list of paths,
+  never the classes it measures, so CI served `encri-contract` a stale 14.79% against 90%. It runs every time now.
 - With a warm build cache the Java compile came back `FROM-CACHE`, and the aidl tool's Java never reached CodeQL's
   database. (L7)
 - Under Kotlin 2.2 CodeQL captured Kotlin without the in-process compiler; under 2.4.21 a planted file compiled and
