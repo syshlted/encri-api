@@ -58,6 +58,7 @@ class WireNamesTest {
                 "lock",
                 "end",
                 "handOffNamed",
+                "renew",
             ),
             positions(IEncriSession.Stub::class.java),
         )
@@ -84,8 +85,15 @@ class WireNamesTest {
     }
 
     @Test
-    fun `this is the third version of the contract`() {
-        assertEquals(3, IEncriService.VERSION)
+    fun `this is the fourth version of the contract`() {
+        assertEquals(4, IEncriService.VERSION)
+    }
+
+    @Test
+    fun `how a lease is asked for and how long it may last`() {
+        assertEquals("com.systemhalted.encri.api.extra.LEASE_MINUTES", IEncriService.EXTRA_LEASE_MINUTES)
+        assertEquals(15, IEncriService.LEASE_MINUTES_DEFAULT)
+        assertEquals(12 * 60, IEncriService.LEASE_MINUTES_MAX)
     }
 
     @Test

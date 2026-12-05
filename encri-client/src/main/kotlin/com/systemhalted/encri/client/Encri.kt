@@ -107,14 +107,23 @@ public object Encri {
     }
 
     /**
-     * What an app starts with `startActivityForResult` to have the user unlock the vault, on encri's own
-     * screen. It answers `RESULT_OK` once the vault is unlocked. Null unless [trust] accepts encri, because
-     * the user types the vault's passphrase into whatever answers it (L33).
+     * What an app starts with `startActivityForResult` to have the user unlock the vault for it, on encri's
+     * own screen. From contract version 4 it unlocks for this app alone, and asks even while the vault is
+     * open for another app; it answers `RESULT_OK` once this app holds a lease (L29). [leaseMinutes] is the
+     * length to offer, from 1 to 720, and the user may choose another; null offers encri's default, 15
+     * minutes. Null unless [trust] accepts encri, because the user types the vault's passphrase into
+     * whatever answers it (L33).
      */
     public fun unlockIntent(
         context: Context,
         trust: EncriTrust = EncriTrust.DEFAULT,
-    ): Intent? = ifTrusted(context, trust) { Intent(Contract.ACTION_UNLOCK) }
+        leaseMinutes: Int? = null,
+    ): Intent? =
+        ifTrusted(context, trust) {
+            Intent(Contract.ACTION_UNLOCK).apply {
+                leaseMinutes?.let { putExtra(Contract.EXTRA_LEASE_MINUTES, it.coerceIn(1, Contract.LEASE_MINUTES_MAX)) }
+            }
+        }
 
     /**
      * encri's screen that saves a backup file of the whole vault, for a *Save a backup file* entry (encri D123,

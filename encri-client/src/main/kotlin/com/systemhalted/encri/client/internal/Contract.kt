@@ -17,6 +17,8 @@ internal object Contract {
     const val ACTION_BIND: String = IEncriService.ACTION_BIND
     const val ACTION_AUTHORIZE: String = IEncriService.ACTION_AUTHORIZE
     const val ACTION_UNLOCK: String = IEncriService.ACTION_UNLOCK
+    const val EXTRA_LEASE_MINUTES: String = IEncriService.EXTRA_LEASE_MINUTES
+    const val LEASE_MINUTES_MAX: Int = IEncriService.LEASE_MINUTES_MAX
     const val ACTION_SAVE_BACKUP_FILE: String = IEncriService.ACTION_SAVE_BACKUP_FILE
     const val ACTION_RESTORE: String = IEncriService.ACTION_RESTORE
     const val EXTRA_RIGHTS: String = IEncriService.EXTRA_RIGHTS
@@ -30,6 +32,9 @@ internal object Contract {
 
     /** The contract version that added the backup app's session (encri-api L27). */
     const val BACKUP_SESSIONS: Int = 3
+
+    /** The contract version that gave each app a lease of its own, and `renew` (encri-api L29). */
+    const val LEASES: Int = 4
 
     /** No app's uid: what a package that is not installed has. */
     const val NO_UID: Int = -1

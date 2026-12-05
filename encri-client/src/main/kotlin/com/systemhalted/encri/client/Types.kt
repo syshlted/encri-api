@@ -83,7 +83,10 @@ public enum class NameConflict {
 
 /** Why something did not happen. */
 public enum class Failure {
-    /** The vault is locked. Start [Encri.unlockIntent] and try again once it is unlocked. */
+    /**
+     * The vault is locked, or, from contract version 4, open for other apps while this one holds no lease.
+     * Start [Encri.unlockIntent] and try again once it is unlocked.
+     */
     LOCKED,
 
     /** This app has no grant, the grant does not cover what was asked, or the user revoked it. */
@@ -144,9 +147,13 @@ public fun <T> EncriResult<T>.valueOrNull(): T? = (this as? EncriResult.Ok)?.val
 
 /** What a session is told while it lasts, on [EncriSession.events]. */
 public sealed interface VaultEvent {
-    /** The vault locked. The session stays, and answers [Failure.LOCKED] until the next unlock. */
+    /**
+     * The vault locked, or, from contract version 4, this app's lease ended. The session stays, and answers
+     * [Failure.LOCKED] until the next unlock.
+     */
     public data object Locked : VaultEvent
 
+    /** The vault unlocked, or, from contract version 4, this app's lease started. */
     public data object Unlocked : VaultEvent
 
     /**

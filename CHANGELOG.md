@@ -4,6 +4,17 @@ What happened, newest first. Why is in `docs/decisions/`, and what is next is in
 
 ## Unreleased
 
+### Contract version 4: a lease per app (2026-12-05)
+
+**L29 built here**: `IEncriSession.renew()`, appended after `handOffNamed`, answers a `LeaseResult` with the time the
+caller's lease has left; `VERSION` is 4; `EXTRA_LEASE_MINUTES` carries the length an app asks for on `ACTION_UNLOCK`
+and the length the user chose in its result, within `LEASE_MINUTES_DEFAULT` (15) and `LEASE_MINUTES_MAX` (720). The
+client gains `EncriSession.renew()`, refused below version 4 without asking, and `Encri.unlockIntent(leaseMinutes)`;
+`lock()`, `Failure.LOCKED` and the events now say they are the app's own lease. `PROTOCOL.md` describes version 4.
+`WireNamesTest` pins the new names; 217 unit tests pass, with ktlint, detekt and the coverage gates.
+
+**Known issues:** `AgainstEncriTest` across two apps waits for encri's half (encri D150).
+
 ### Every screen's Intent is given only for a trusted encri (2026-12-03)
 
 **L33**, flagged for veto on its shape: `authorizationIntent`, `unlockIntent`, `saveBackupFileIntent` and

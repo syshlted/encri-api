@@ -25,9 +25,12 @@ interface IEncriService {
      * changes nothing above it, so a client may call any method whose version is at most what
      * contractVersion() returns. Version 2 adds IEncriSession.handOffNamed, and from it a plain
      * handOff's URIs no longer give the receiving app the document's name (L24). Version 3 adds
-     * openBackup, the backup app's session, and the backup app's screen and broadcast (L27).
+     * openBackup, the backup app's session, and the backup app's screen and broadcast (L27). Version
+     * 4 gives each app a lease of its own (L29): ACTION_UNLOCK unlocks for the app that started it,
+     * a session of an app with no lease answers STATUS_LOCKED, IEncriSession.lock ends the caller's
+     * lease alone, and IEncriSession.renew keeps a lease alive.
      */
-    const int VERSION = 3;
+    const int VERSION = 4;
 
     // ---- Where the service is ----------------------------------------------------------------
 
@@ -51,10 +54,30 @@ interface IEncriService {
     const String EXTRA_RIGHTS = "com.systemhalted.encri.api.extra.RIGHTS";
 
     /**
-     * The Activity a client starts to have the user unlock the vault. Started for a result, it
-     * answers RESULT_OK once the vault is unlocked and RESULT_CANCELED if the user backs out.
+     * The Activity a client starts for a result to have the user unlock the vault for it. From
+     * version 4 it unlocks for the app that started it, which encri reads from the system, and for
+     * no other (L29): it answers RESULT_OK once that app holds a lease, at once if it already holds
+     * one and after an authentication on encri's screen if it does not, even while the vault is open
+     * for another app. RESULT_OK carries EXTRA_LEASE_MINUTES, the length the user chose. It answers
+     * RESULT_CANCELED if the user backs out. Started any other way, it gives no app a lease.
      */
     const String ACTION_UNLOCK = "com.systemhalted.encri.action.UNLOCK";
+
+    /**
+     * In ACTION_UNLOCK's request, the lease length the app asks for, in minutes, from 1 to
+     * LEASE_MINUTES_MAX; encri's screen offers it, and the user may choose another. In its result,
+     * the length the user chose. Version 4 (L29).
+     */
+    const String EXTRA_LEASE_MINUTES = "com.systemhalted.encri.api.extra.LEASE_MINUTES";
+
+    /** The lease length encri's screen offers when an app asks for none (encri D150). */
+    const int LEASE_MINUTES_DEFAULT = 15;
+
+    /**
+     * The longest length a lease may be given, and the most it can last after the authentication that
+     * issued it, however often it is renewed: 12 hours (encri D150).
+     */
+    const int LEASE_MINUTES_MAX = 720;
 
     // ---- encri's backup screens (encri D123, L20, L21) ---------------------------------------
     //
@@ -148,6 +171,9 @@ interface IEncriService {
     const int RIGHT_MOVE = 16;
 
     // ---- Vault states, as IVaultListener reports them ----------------------------------------
+    //
+    // From version 4 they are the state of the app's own lease (L29): STATE_UNLOCKED when it starts,
+    // STATE_LOCKED when it ends or the vault locks.
 
     const int STATE_LOCKED = 1;
     const int STATE_UNLOCKED = 2;
@@ -206,9 +232,10 @@ interface IEncriService {
      * Opens a session for the calling app. Returns STATUS_OK with a session and the grant it
      * holds, or STATUS_LOCKED, STATUS_NOT_AUTHORIZED or STATUS_ACCESS_OFF with neither.
      *
-     * A locked vault cannot say which apps it allows, so every app hears STATUS_LOCKED. listener
-     * is told when the vault locks and unlocks and when a folder in the grant changes, for as long
-     * as the session lasts.
+     * A locked vault cannot say which apps it allows, so every app hears STATUS_LOCKED, and from
+     * version 4 so does an app that holds no lease while the vault is open for another (L29).
+     * listener is told when the app's lease starts and ends and when a folder in the grant changes,
+     * for as long as the session lasts.
      */
     SessionResult openSession(IVaultListener listener);
 

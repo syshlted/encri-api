@@ -10,6 +10,7 @@ import com.systemhalted.encri.api.GrantResult
 import com.systemhalted.encri.api.HandoffResult
 import com.systemhalted.encri.api.IEncriService
 import com.systemhalted.encri.api.IWriteListener
+import com.systemhalted.encri.api.LeaseResult
 import com.systemhalted.encri.api.PageResult
 import com.systemhalted.encri.api.SpaceResult
 import com.systemhalted.encri.api.ThumbnailTicket
@@ -35,6 +36,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Every request a session makes, against a fake session: what encri answers becomes the client's own
@@ -208,6 +210,40 @@ class EncriSessionRequestsTest {
             assertEquals(Failure.UNSUPPORTED, refused.failure)
             assertFalse(asked)
             assertTrue(older.isOpen)
+        }
+
+    @Test
+    fun `a renewal answers the time the lease has left`() =
+        runTest {
+            fake.renewed = {
+                LeaseResult().apply {
+                    status = IEncriService.STATUS_OK
+                    remainingMillis = 15 * 60_000L
+                }
+            }
+            assertEquals(15.minutes, (session().renew() as EncriResult.Ok).value)
+        }
+
+    @Test
+    fun `a lease that has ended is locked, and the session stays`() =
+        runTest {
+            fake.renewed = { LeaseResult().apply { status = IEncriService.STATUS_LOCKED } }
+            val session = session()
+            assertEquals(Failure.LOCKED, (session.renew() as EncriResult.Failed).failure)
+            assertTrue(session.isOpen)
+        }
+
+    @Test
+    fun `an encri older than version 4 is not asked to renew, and the app is told it cannot`() =
+        runTest {
+            var asked = false
+            fake.renewed = {
+                asked = true
+                null
+            }
+            val older = session(version = 3)
+            assertEquals(Failure.UNSUPPORTED, (older.renew() as EncriResult.Failed).failure)
+            assertFalse(asked)
         }
 
     @Test

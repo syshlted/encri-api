@@ -31,7 +31,7 @@ normative; where they and this page disagree, the `.aidl` files are right.
 ## Versions
 
 - **The first call is `contractVersion()`**, transaction 1. It returns the newest version of this
-  contract the installed encri implements. This document describes version 2. A method that came after version 1
+  contract the installed encri implements. This document describes version 4. A method that came after version 1
   is marked with the version it came in, as `handOffNamed` is (version 2); an encri at version 1 lacks it.
 - A version only ever adds methods after the last one. A client may call a method if its version is
   at most what `contractVersion()` returned.
@@ -52,7 +52,8 @@ normative; where they and this page disagree, the `.aidl` files are right.
 1. `openSession(listener)` with an `IVaultListener`. encri answers, in this order:
    - `STATUS_ACCESS_OFF` — the user turned access for other apps off in encri's settings;
    - `STATUS_LOCKED` — the vault is locked. A locked vault cannot say which apps it allows, so every
-     app hears this alike;
+     app hears this alike. From version 4, also this app holds no lease while the vault is open for
+     another (below);
    - `STATUS_NOT_AUTHORIZED` — the user has not allowed this app in, or allowed a different install or
      version of it;
    - `STATUS_OK`, with an `IEncriSession` and the `Grant` it carries.
@@ -61,6 +62,24 @@ normative; where they and this page disagree, the `.aidl` files are right.
    the app out or allows it again (below), the folder its grant is rooted at is deleted, or the user
    turns access for other apps off. **It survives a lock**: while the vault is
    locked every call answers `STATUS_LOCKED`, and the listener hears the lock and the unlock.
+
+### Leases (version 4)
+
+**Each app unlocks the vault for itself** (L29). An unlock gives the app that asked for it a lease, and a
+session answers as locked unless its app holds one, whether or not another app does.
+
+- **A lease lasts the length the user chose on encri's screen**: 15 minutes unless the app asks for another,
+  up to 12 hours. **Every call the app makes starts that length again**, on any of its sessions, and so does
+  `renew()`. With none, the lease ends and the app's calls answer `STATUS_LOCKED`.
+- **No lease lasts past 12 hours after the unlock that issued it**, however often it is renewed.
+- **The listener hears the app's own lease**: `STATE_UNLOCKED` when it starts, `STATE_LOCKED` when it ends
+  or the vault locks.
+- **When a lease ends**, the app's handoffs end and a write it has in flight is abandoned. A descriptor it
+  has open goes on serving, as across a lock. The session itself goes on.
+- **The vault locks when the last lease ends**, for every app, as it does when the user locks it on
+  encri's own screens.
+- An encri below version 4 has one unlock for every app, and `lock()` locks it for all of them. A client
+  can tell the two apart only by the version.
 
 ### Asking the user
 
@@ -75,8 +94,14 @@ normative; where they and this page disagree, the `.aidl` files are right.
   Allowing ends every session the app holds, each of which hears `STATE_ENDED`; open a new one. Refused
   or backed out of, the screen answers `RESULT_CANCELED` and nothing changes: the grant and its
   sessions go on.
-- **Unlocking:** start action `com.systemhalted.encri.action.UNLOCK` for a result, the package set to
-  encri's. It answers `RESULT_OK` once the vault is unlocked, at once if it already is.
+- **Unlocking:** start action `com.systemhalted.encri.action.UNLOCK` **with `startActivityForResult`**, the
+  package set to encri's. From version 4 it unlocks for the app that started it, named from the system as
+  the consent screen names it, and for no other: it answers `RESULT_OK` once that app holds a lease, at once
+  if it already holds one, and after the user authenticates on encri's screen if it does not, **even while
+  the vault is open for another app**. Put the length to offer in
+  `com.systemhalted.encri.api.extra.LEASE_MINUTES`, from 1 to 720; the user may choose another, and
+  `RESULT_OK` carries the length chosen in the same extra. Backed out of, it answers `RESULT_CANCELED`.
+  Below version 4 it answers `RESULT_OK` once the vault is unlocked, at once if it already is.
 
 ### Backups are encri's own screens
 
@@ -132,20 +157,24 @@ gone**: its sessions end, and the app is let in again only by asking.
   another app with `FLAG_GRANT_READ_URI_PERMISSION`: *open with*, or the share sheet. It reveals neither
   the document's id nor its name. From version 2, the app it reaches reads a name made from the URI through
   `OpenableColumns`, twelve hex digits and an extension from the document's type, such as `3f9c2a71e0b4.jpg`;
-  an encri at version 1 gives it the document's own (L24). Every handoff ends when the vault locks, the session
-  ends or `revokeHandoffs` is called.
+  an encri at version 1 gives it the document's own (L24). Every handoff ends when the vault locks, the app's
+  lease ends (version 4), the session ends or `revokeHandoffs` is called.
 - **`handOffNamed(ids)`** (version 2) — the same, except that the app it reaches reads the document's own
   name. Ask for it only when the user has ticked, for this handoff, to send the name, in the dialog you show
   before a share or an *open with* (L25).
 - **`space()`** — how much more the vault can hold, after encri's framing.
-- **`lock()`** — locks the vault, for every app and for encri.
+- **`lock()`** — from version 4, ends this app's lease and no other's; locking the vault for every app is
+  the user's, on encri's own screens. Below version 4 it locks the vault for every app and for encri.
+- **`renew()`** (version 4) — keeps this app's lease alive without touching a document, and answers how long
+  it has left in milliseconds, `remainingMillis`. `STATUS_LOCKED` once the lease has ended: it is not renewed
+  back into being.
 
 ## Listeners
 
 All three are `oneway`: encri never waits for a client to answer.
 
 - `IVaultListener.onStateChanged(state)` — `STATE_LOCKED`, `STATE_UNLOCKED`, or `STATE_ENDED` when the
-  session is over. Ignore a state you do not know.
+  session is over. From version 4 the first two are this app's lease. Ignore a state you do not know.
 - `IVaultListener.onFolderChanged(folderId)` — best effort, as SAF's notifications are.
 - `IWriteListener.onWriteFinished(result)` and `IThumbnailListener.onThumbnail(requestId, result)`.
 
@@ -199,4 +228,5 @@ a time, with a minute to answer each. Only the backup's own files are named: nam
 ### The unlock
 
 While a backup is set up, encri sends `com.systemhalted.encri.api.action.VAULT_UNLOCKED` to the backup app's
-package at each unlock. It carries nothing, and anyone can send it, so it is only ever a reason to ask encri.
+package at each unlock: from version 4, when the vault's key comes into memory, which is the first lease after
+none, and not at every app's lease. It carries nothing, and anyone can send it, so it is only ever a reason to ask encri.

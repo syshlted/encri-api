@@ -2,8 +2,9 @@
 
 *2026-12-01 · accepted on the user's direction, and **flagged for veto on five points** (below). The design is the
 contract's half; encri's half is its D150. **Amends L11**: a session answers `STATUS_LOCKED` to an app that holds no
-lease, and `lock()` ends the caller's lease alone. Contract version 4. **Nothing is built**; the user starts it in the
-next session, ahead of the rest of the queue (`ROADMAP.md`).*
+lease, and `lock()` ends the caller's lease alone. Contract version 4. ~~**Nothing is built**; the user starts it in the
+next session, ahead of the rest of the queue (`ROADMAP.md`).~~ **The wire and the client are built (2026-12-05);
+encri's half is its D150.***
 
 #### What was asked
 
@@ -88,7 +89,14 @@ the tag, they replace them. That is why the user moved this ahead of the release
 
 #### Not verified
 
-Nothing is built. Owed in this repository, in order: the method, `LeaseResult` and `VERSION` 4, with `WireNamesTest`
+~~Nothing is built.~~ **Built 2026-12-05:** `renew()`, appended after `handOffNamed`, `LeaseResult` and `VERSION` 4;
+`EXTRA_LEASE_MINUTES` with two constants beside it, `LEASE_MINUTES_DEFAULT` (15) and `LEASE_MINUTES_MAX` (720), so
+encri and a client read the bounds from one place. `WireNamesTest` pins the method's position, the version, the extra
+and both constants. The client's `renew()` answers a `Duration`, and `Failure.UNSUPPORTED` without asking an encri
+below version 4, which its test showed by failing with the check removed; `unlockIntent` takes `leaseMinutes`, held
+within 1 to 720. `PROTOCOL.md` describes leases, the unlock, `lock()`, `renew()` and handoffs. **Still owed:** the
+client has no reader for the minutes `RESULT_OK` carries, since `renew()` tells the time left; and, as first
+written, owed in this repository, in order: the method, `LeaseResult` and `VERSION` 4, with `WireNamesTest`
 and the append-only check; the client's `renew()` and its handling of a lease that ends; `PROTOCOL.md` rewritten for
 the unlock, `lock()` and handoffs; and `AgainstEncriTest` checking that one app's lease neither opens nor ends
 another's, once encri has built D150. Whether Encri Files and Encri Images work unchanged, as the second point of

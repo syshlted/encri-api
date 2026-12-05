@@ -11,6 +11,7 @@ import com.systemhalted.encri.api.GrantResult;
 import com.systemhalted.encri.api.HandoffResult;
 import com.systemhalted.encri.api.IThumbnailListener;
 import com.systemhalted.encri.api.IWriteListener;
+import com.systemhalted.encri.api.LeaseResult;
 import com.systemhalted.encri.api.Outcome;
 import com.systemhalted.encri.api.PageResult;
 import com.systemhalted.encri.api.SpaceResult;
@@ -69,8 +70,8 @@ interface IEncriSession {
     /**
      * content:// URIs another app can open the documents through (encri D117), granted to the
      * calling app for reading, which it may pass on with FLAG_GRANT_READ_URI_PERMISSION. One URI
-     * per document, in order. They stop working when the vault locks, the user revokes this app,
-     * or revokeHandoffs is called. From version 2 the app a URI reaches reads a name made from the
+     * per document, in order. They stop working when the vault locks, the calling app's lease ends
+     * (version 4), the user revokes this app, or revokeHandoffs is called. From version 2 the app a URI reaches reads a name made from the
      * URI, not the document's own (encri D147, L24); handOffNamed gives the real one.
      */
     HandoffResult handOff(in String[] documentIds);
@@ -81,7 +82,11 @@ interface IEncriSession {
     /** How much more the vault can hold. */
     SpaceResult space();
 
-    /** Locks the vault, for every app and for encri. */
+    /**
+     * From version 4, ends the calling app's lease alone (L29): locking the vault for every app is the
+     * user's, on encri's own screens. The vault locks when the last lease ends. Below version 4 it
+     * locks the vault for every app and for encri.
+     */
     Outcome lock();
 
     /** Ends the session. Its open descriptors, writes and handoffs end with it. */
@@ -94,4 +99,14 @@ interface IEncriSession {
      * only when the user has said, for this handoff, to send the name (L24, L25).
      */
     HandoffResult handOffNamed(in String[] documentIds);
+
+    // ---- Version 4 (L29) ------------------------------------------------------------------------
+
+    /**
+     * Renews the calling app's lease without touching a document, as any call does, and answers how
+     * long it has left. STATUS_LOCKED when the lease has already ended: a lease is not renewed back
+     * into being. No renewal carries a lease past LEASE_MINUTES_MAX after the authentication that
+     * issued it.
+     */
+    LeaseResult renew();
 }

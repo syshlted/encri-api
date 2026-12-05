@@ -10,6 +10,7 @@ import com.systemhalted.encri.api.IEncriService
 import com.systemhalted.encri.api.IEncriSession
 import com.systemhalted.encri.api.IThumbnailListener
 import com.systemhalted.encri.api.IWriteListener
+import com.systemhalted.encri.client.internal.Contract
 import com.systemhalted.encri.client.internal.SessionListener
 import com.systemhalted.encri.client.internal.documentOf
 import com.systemhalted.encri.client.internal.failureOf
@@ -26,6 +27,8 @@ import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * This app's session with the vault (encri D114; L11, L12).
@@ -36,9 +39,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * thread.
  *
  * **A session outlives a lock.** While the vault is locked every request answers [Failure.LOCKED], and
- * after the next unlock they work again; [events] says which. It ends when the user revokes this app or
- * allows it again, the folder its grant is rooted at is deleted, the user turns access for other apps off,
- * the app calls [close], or encri's process goes away (L23).
+ * after the next unlock they work again; [events] says which. From contract version 4 the lock is this
+ * app's own: each app unlocks the vault for itself and holds a lease, which its requests and [renew]
+ * keep alive, and which ends after the length the user chose with nothing asked (L29).
+ *
+ * The session ends when the user revokes this app or allows it again, the folder its grant is rooted at
+ * is deleted, the user turns access for other apps off, the app calls [close], or encri's process goes
+ * away (L23).
  */
 @Suppress("TooManyFunctions") // One per request the contract has.
 public class EncriSession private constructor(
@@ -311,8 +318,24 @@ public class EncriSession private constructor(
     public suspend fun space(): EncriResult<VaultSpace> =
         call({ it.space() }, { it.status }, { it.message }) { VaultSpace(it.usableBytes, it.totalBytes) }
 
-    /** Locks the vault, for every app and for encri. */
+    /**
+     * Ends this app's lease, and no other app's (L29): locking the vault for everyone is the user's, on
+     * encri's screens. An encri older than contract version 4 locks the vault for every app.
+     */
     public suspend fun lock(): EncriResult<Unit> = call({ it.lock() }, { it.status }, { it.message }) { }
+
+    /**
+     * Keeps this app's lease alive without touching a document, as any request does, and answers how long
+     * it has left (L29). [Failure.LOCKED] once it has ended: start [Encri.unlockIntent] for a new one. No
+     * renewal carries a lease past 12 hours after the unlock that issued it. An encri older than contract
+     * version 4 has no leases, and is answered [Failure.UNSUPPORTED] without being asked.
+     */
+    public suspend fun renew(): EncriResult<Duration> {
+        if (contractVersion < Contract.LEASES) {
+            return EncriResult.Failed(Failure.UNSUPPORTED, "this encri has no leases")
+        }
+        return call({ it.renew() }, { it.status }, { it.message }) { it.remainingMillis.milliseconds }
+    }
 
     /** Ends the session. Its descriptors, writes and handoffs end with it. */
     override fun close() {

@@ -35,7 +35,7 @@ is level 1; full records are in `docs/decisions/`.
   answering version 0 is not encri; one older than the client is `TooOld`; ten seconds without a connection is
   `Unavailable`. (L2, L11, L12)
 - **Never call a method above encri's version.** `handOff(documentIds, withNames = true)` against an encri below
-  version 2 answers `Failure.UNSUPPORTED` without asking it. (L2, L24)
+  version 2, and `renew()` below version 4, answer `Failure.UNSUPPORTED` without asking it. (L2, L24, L29)
 - **A connection owns its sessions.** Closing it ends every session opened through it and tells encri. A session
   watches its binder: encri's death ends it, emits `VaultEvent.Ended`, and answers any request waiting on a listener
   with `Failure.DISCONNECTED`. (L12)
@@ -97,7 +97,8 @@ is level 1; full records are in `docs/decisions/`.
 | L16 | The public API dump and its check |
 | L22 | `RELEASE_CERTIFICATES` holds encri's release certificate; one veto flag |
 | L23 | What the user allows replaces the grant: ask for every right |
-| L29–L32 | Designed: `renew()`, appending, several roots, dropping. The client grows each when it is built |
+| L29 | `renew()`, refused below version 4; `unlockIntent(leaseMinutes)`; `lock()` ends this app's lease |
+| L30–L32 | Designed: appending, several roots, dropping. The client grows each when it is built |
 | L24, L25 | `handOff(withNames)`, refused below version 2; asked on the user's tick |
 | L20, L21 | The Intents for encri's backup screens; `backupsIntent()` gone |
 | L27 | `EncriBackup`, `BackupFolder` and the set-up Intent: the `backup` brief |

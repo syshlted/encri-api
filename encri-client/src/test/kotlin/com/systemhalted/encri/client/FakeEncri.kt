@@ -22,6 +22,7 @@ import com.systemhalted.encri.api.IEncriSession
 import com.systemhalted.encri.api.IThumbnailListener
 import com.systemhalted.encri.api.IVaultListener
 import com.systemhalted.encri.api.IWriteListener
+import com.systemhalted.encri.api.LeaseResult
 import com.systemhalted.encri.api.Outcome
 import com.systemhalted.encri.api.PageResult
 import com.systemhalted.encri.api.SessionResult
@@ -140,6 +141,7 @@ internal open class FakeSession : IEncriSession.Stub() {
     var handedOff: (List<String>) -> HandoffResult? = { null }
     var handedOffNamed: (List<String>) -> HandoffResult? = { null }
     var spaceLeft: () -> SpaceResult? = { null }
+    var renewed: () -> LeaseResult? = { null }
     var thumbnail: (String?, Int, Int, IThumbnailListener?) -> ThumbnailTicket? = { _, _, _, _ -> null }
     val cancelled = mutableListOf<Int>()
     var ended = false
@@ -254,6 +256,8 @@ internal open class FakeSession : IEncriSession.Stub() {
     override fun space(): SpaceResult? = spaceLeft()
 
     override fun lock(): Outcome? = outcome("lock")
+
+    override fun renew(): LeaseResult? = renewed()
 
     override fun end() {
         ended = true

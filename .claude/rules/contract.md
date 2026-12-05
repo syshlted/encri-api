@@ -22,7 +22,8 @@ encri's service follows them (encri D115). This brief is level 1; full records a
   `VERSION` may only rise; nothing is removed or changes kind, `oneway` included. `append-only.py` checks it in CI
   against the newest `v*` tag, and says there is nothing to compare until one exists. (L2, L11, L18)
 - **Transaction 1 is `int contractVersion()` and takes nothing.** `VERSION` is a constant in `IEncriService.aidl`,
-  because the file is the specification. It is 2: version 2 brings `handOffNamed`. (L2, L24)
+  because the file is the specification. It is 4: version 2 brings `handOffNamed`, 3 the backup app's session, 4
+  leases and `renew()`. (L2, L24, L27, L29)
 - **A method an older service lacks answers 0, `false` or `null`, never an error.** So a client never calls above
   `contractVersion()`, version 0 is never encri, and the line starts at 1. (L2, L8, L13)
 - **Every result is a parcelable with a status, and no status is 0.** `STATUS_OK` is 1, a null result means *not
@@ -30,7 +31,12 @@ encri's service follows them (encri D115). This brief is level 1; full records a
   something whose default is not a success; nothing checks that. (L2, L11)
 - **Two steps, and the second is a capability.** `openSession(IVaultListener)` hands one app an `IEncriSession`; encri
   checks the caller's uid on every call, and the session dies with the app's process. A locked vault answers
-  `STATUS_LOCKED` to every app at `openSession`. (L11)
+  `STATUS_LOCKED` to every app at `openSession`, and from version 4 so does an open one to an app with no lease. (L11,
+  L29)
+- **Each app unlocks for itself (version 4).** `ACTION_UNLOCK` gives a lease to the app that started it, for
+  `EXTRA_LEASE_MINUTES` the user chose, 15 by default and at most `LEASE_MINUTES_MAX`, 720; every call and `renew()`
+  start the length again, and nothing carries a lease past 720 minutes after its unlock. `lock()` ends the caller's
+  lease alone; `STATE_LOCKED` and `STATE_UNLOCKED` are the app's own lease. (L29, encri D150)
 - **The vocabulary is constants in `IEncriService`**: the package, the bind, consent and unlock actions, the two
   backup screens' actions, rights, states, statuses, `FLAG_FREE_NAME` and the folder MIME type. The contract's
   actions are under `com.systemhalted.encri.api.action.`; `ACTION_UNLOCK` keeps `com.systemhalted.encri.action.`
@@ -101,7 +107,7 @@ encri's service follows them (encri D115). This brief is level 1; full records a
 |---|---|
 | L2 | Names and positions are permanent; transaction 1; the version; unanswered methods read as zero |
 | L27 | Version 3: the backup app's session and folder, in the `backup` brief |
-| L29 | Designed: a lease per app, `renew()`, `lock()` for the caller alone, version 4; four veto flags |
+| L29 | Version 4: a lease per app, `renew()`, `lock()` for the caller alone; five veto flags |
 | L30 | Designed: `openAppend`, `RIGHT_APPEND`, no lock; three veto flags |
 | L31 | Designed: a grant of several roots, `EXTRA_SEVERAL_ROOTS`, `Grant.roots`; three veto flags |
 | L32 | Designed: `RIGHT_DROP`, `openDropBox`, `drop` on the service while locked; four veto flags |
@@ -125,9 +131,9 @@ encri's service follows them (encri D115). This brief is level 1; full records a
 - L23's second promise is ahead of encri, which leaves the session open: encri B143.
 - ~~The backup app's surface (encri D137, D146; encri-backup K1) is undesigned.~~ Designed and built as L27, version
   3. L21's text still names D137's two backup apps, which encri D146 made one.
-- **Designed, not built, and next** (`ROADMAP.md`, *Now*): a lease per app, version 4, which changes `lock()` and the
-  unlock before the freeze (L29); then `openAppend` and `RIGHT_APPEND` (L30), a grant of several roots (L31) and a
-  drop box that takes lines while locked (L32). Until they are built, the rules above say what holds.
+- **Built here 2026-12-05, version 4** (L29): `renew()`, `LeaseResult` and the lease extra; encri's half is its D150,
+  and `AgainstEncriTest` across two apps waits for it. **Designed, not built:** `openAppend` and `RIGHT_APPEND` (L30),
+  a grant of several roots (L31) and a drop box that takes lines while locked (L32).
 - The contract freezes at the first release, which is encri's and Encri Files' too (encri D136).
 
 ## Read next

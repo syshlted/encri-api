@@ -120,6 +120,20 @@ class EncriConnectionFailuresTest {
         val unlock: Intent = Encri.unlockIntent(context, trusting())!!
         assertEquals(IEncriService.ACTION_UNLOCK, unlock.action)
         assertEquals(IEncriService.PACKAGE, unlock.`package`)
+        assertFalse(unlock.hasExtra(IEncriService.EXTRA_LEASE_MINUTES))
+    }
+
+    @Test
+    fun `a lease length asked for rides on the unlock, within encri's bounds`() {
+        installEncri(context, ENCRI)
+
+        fun asked(minutes: Int) =
+            Encri
+                .unlockIntent(context, trusting(), leaseMinutes = minutes)!!
+                .getIntExtra(IEncriService.EXTRA_LEASE_MINUTES, 0)
+        assertEquals(60, asked(60))
+        assertEquals(1, asked(0))
+        assertEquals(IEncriService.LEASE_MINUTES_MAX, asked(10_000))
     }
 
     /**
