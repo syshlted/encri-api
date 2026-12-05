@@ -101,6 +101,10 @@ encri's service follows them (encri D115). This brief is level 1; full records a
 |---|---|
 | L2 | Names and positions are permanent; transaction 1; the version; unanswered methods read as zero |
 | L27 | Version 3: the backup app's session and folder, in the `backup` brief |
+| L29 | Designed: a lease per app, `renew()`, `lock()` for the caller alone, version 4; four veto flags |
+| L30 | Designed: `openAppend`, `RIGHT_APPEND`, no lock; three veto flags |
+| L31 | Designed: a grant of several roots, `EXTRA_SEVERAL_ROOTS`, `Grant.roots`; three veto flags |
+| L32 | Designed: `RIGHT_DROP`, `openDropBox`, `drop` on the service while locked; four veto flags |
 | L11 | Contract v1: sessions, statuses, rights, pipes, listeners, paging; three veto flags |
 | L18 | The append-only check; no consumer R8 rules |
 | L19 | Every wire name says encri, permanent from the first tag; one veto flag |
@@ -119,9 +123,11 @@ encri's service follows them (encri D115). This brief is level 1; full records a
 ## Open here
 - `VERSION` 2 before the first `v*` tag, while apps speak version 1 (L24, flagged).
 - L23's second promise is ahead of encri, which leaves the session open: encri B143.
-- The backup app's surface (encri D137, D146; encri-backup K1) is undesigned. It is designed here as a record when it
-  is, and adds to the contract (`ROADMAP.md`, *Now*). L21's text still names D137's two backup apps, which encri D146
-  made one.
+- ~~The backup app's surface (encri D137, D146; encri-backup K1) is undesigned.~~ Designed and built as L27, version
+  3. L21's text still names D137's two backup apps, which encri D146 made one.
+- **Designed, not built, and next** (`ROADMAP.md`, *Now*): a lease per app, version 4, which changes `lock()` and the
+  unlock before the freeze (L29); then `openAppend` and `RIGHT_APPEND` (L30), a grant of several roots (L31) and a
+  drop box that takes lines while locked (L32). Until they are built, the rules above say what holds.
 - The contract freezes at the first release, which is encri's and Encri Files' too (encri D136).
 
 ## Read next

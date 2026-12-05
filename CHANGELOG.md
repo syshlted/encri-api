@@ -29,6 +29,26 @@ client: Android Lint, ktlint, detekt, semgrep, gitleaks, osv-scanner, zizmor and
 **Known issues:** `unlockIntent()` and `authorizationIntent()` do not check that encri is the trusted one, though
 `setUpBackupIntent` does: in the roadmap's *Bugs*. Nothing is pushed.
 
+### A lease per app, appending, several roots and a drop box are designed (2026-12-01)
+
+**L29**, on the user's direction and flagged for veto: each app unlocks the vault for itself and holds a lease that
+its calls, or a heartbeat, `renew()`, keep alive. A session of an app with no lease answers `STATUS_LOCKED`, and
+`lock()` ends the caller's lease alone, which amends L11. Contract version 4. **L30**: `openAppend` adds to the end of
+a document, appends land whole and in order, `RIGHT_APPEND` allows nothing more, and the contract gets no lock. Both
+come from encri D152, an automation app for Tasker, MacroDroid and others. Two open questions are added: a grant of
+several folders, and a write that succeeds only if the document is unchanged.
+
+On the user's answers the same day: a lease lasts 15 minutes by default, and up to 12 hours as asked for and chosen
+on encri's screen (L29's `EXTRA_LEASE_MINUTES`). **L31**: a grant is the whole vault or any set of folders and
+documents, for an app that sends `EXTRA_SEVERAL_ROOTS`, which amends L11 and L23 and answers the first open question.
+**L32**: a drop box, where an app drops lines with `drop` while the vault is locked, and encri files them at the next
+unlock.
+
+**Known issues:** nothing is built. Until it is, L11 and `PROTOCOL.md` say what encri does. The records are on the
+branch `leases-and-append`, beside L28's `registry-encriox`. Their commit was refused that day for a locked signing
+key, and the worktree that held them was removed uncommitted; they were restored on 2026-12-05 from that session's
+transcript, word for word.
+
 ### The backup app's surface is designed (2026-11-23)
 
 **L27**, flagged for veto: Encri Backup serves its folder to encri as a binder of its own, the five operations a

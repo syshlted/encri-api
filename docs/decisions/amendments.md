@@ -6,6 +6,13 @@ Each entry corrects a record. Its bold lead names the record possessively ("L20'
 
 ## Amendments
 
+- **L11's grant, rooted at the whole vault or one folder, is amended by L31 (2026-12-01)**: it may be any set of folders
+  and documents, for an app that sends `EXTRA_SEVERAL_ROOTS`. Designed, and not built.
+- **L23's deleted folder, which ends the grant, is amended by L31 (2026-12-01)**: a deleted root leaves the grant and
+  ends its sessions, and the grant is gone with its last root. Designed, and not built.
+- **L11's `lock()`, which locked the vault for every app, is amended by L29 (2026-12-01)**: it ends the caller's lease
+  alone. And an app that holds no lease hears `STATUS_LOCKED` while the vault is open for another. Designed, and not
+  built: until it is, L11 says what encri does.
 - **L12's check before the bind is made before every screen's Intent as well, by L33 (2026-12-03)**:
   `authorizationIntent` and `unlockIntent` take the app's `Context` and an `EncriTrust`, and are null unless the encri
   installed is one the app trusts.

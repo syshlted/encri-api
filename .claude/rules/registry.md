@@ -62,6 +62,7 @@ records are in `docs/decisions/`.
 |---|---|
 | L15 | The format, its strictness, the module, the snapshot; two veto flags |
 | L27 | `backup`, a right with no document, needs no `read` |
+| L30, L32 | Designed: the words `append` and `drop`, listed with `read` |
 | L22 | Encri Files listed; `FINGERPRINTS.md`; one veto flag (the developer's name) |
 | L16 | The registry's public API dump |
 | L10 | Its runtime classpath locked and scanned |

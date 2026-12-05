@@ -65,6 +65,21 @@ item 3~~ **was built 2026-10-23 as encri D120**.
    (L15) waits on its signing key. ~~Undesigned.~~ **Designed 2026-11-23 (L27)**, flagged for veto: the app serves
    its folder to encri as a binder, and encri backs up into it, locked or not. Contract version 3. **Built here
    2026-11-23**: the wire, `EncriBackup` and `BackupFolder`, and the registry's `backup` right. encri's side is next.
+10. **A lease per app, first: the next session starts it, on the user's word 2026-12-01** (L29, encri D150). Each app
+    unlocks the vault for itself, and its use or a heartbeat keeps its lease. It changes what `lock()` and
+    `ACTION_UNLOCK` promise, so it lands before the first `v*` tag freezes them. In order: `renew()`, `LeaseResult` and
+    `VERSION` 4, with `WireNamesTest` and the append-only check; the client's `renew()` and an ended lease;
+    `PROTOCOL.md` rewritten; then, once encri has built D150, `AgainstEncriTest` showing that one app's lease neither
+    opens nor ends another's. Encri Files, Encri Images, encriox and Encri Backup each carry their own item.
+11. **Append, after the leases** (L30, encri D151): `openAppend`, `RIGHT_APPEND` and the registry's `append`, with the
+    same tests, and `AgainstEncriTest` appending from two sessions at once. It is the log encri D152's automation app
+    needs.
+12. **A grant of several roots** (L31, encri D153): `EXTRA_SEVERAL_ROOTS` and `Grant.roots`, with
+    `ParcelableEvolutionTest` reading a grant both ways, the client and `PROTOCOL.md`.
+13. **A drop box** (L32, encri D154), after item 11: `RIGHT_DROP`, `openDropBox`, `closeDropBox`, and `drop` on the
+    service, with the registry's `drop`; then `AgainstEncriTest` dropping lines with the vault locked and reading them
+    filed, in order and once, after an unlock. Items 11 to 13 only add to the contract, so they may follow the first
+    release; item 10 may not.
 
 ## Before the first release
 

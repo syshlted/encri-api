@@ -7,7 +7,9 @@ read, write operations, move, previews, the open-with and share handoff, and mod
 call on it checks that the caller's uid is the uid it was opened for, so an app cannot pass its session to
 another, and the session dies with the app's process. A locked vault cannot say which apps it allows, so
 `openSession` answers `STATUS_LOCKED` to every app and hands out nothing. ~~Every app~~ *Amended by L27
-(2026-11-23):* every app but the backup app, whose session opens locked and reads no document.
+(2026-11-23):* every app but the backup app, whose session opens locked and reads no document. *Amended by L29
+(2026-12-01), when it is built:* an app that holds no lease hears `STATUS_LOCKED` too, while the vault is open for
+another app.
 
 **Every result is a parcelable carrying a status, and no status is 0.** L2 found that a method an older encri
 lacks answers 0 or null. A null result therefore means *not answered*, and `STATUS_OK` is 1. A bare `int` would
@@ -25,7 +27,8 @@ the action encri's unlock screen has answered since encri D33.
 **The rights are five bits**: read, write (replace content, rename, set times), create, delete and move. Every
 grant carries read: listing, previews and handoffs all need it.
 
-**A grant is rooted at the whole vault or at one folder.** An id outside it answers `STATUS_NOT_FOUND`, the same as
+**A grant is rooted at the whole vault or at one folder.** *Amended by L31 (2026-12-01), when it is built: or at any
+set of folders and documents, for an app that says it can hold one.* An id outside it answers `STATUS_NOT_FOUND`, the same as
 an id that does not exist, so a session cannot probe what lies beyond its folder. That is encri D13's ordering
 for `openDocument`. The root's own parent reads as null.
 
@@ -60,8 +63,10 @@ file's dates.
 **Flagged for veto:**
 
 1. **Writes over a pipe**, so a companion can neither seek while writing nor leave a hole.
-2. **An app may lock the vault**, for everyone. That is a file manager's lock button. The worst a granted app can
-   do with it is lock the vault over and over, which costs the user an unlock and nothing else.
+2. ~~**An app may lock the vault**, for everyone. That is a file manager's lock button. The worst a granted app can
+   do with it is lock the vault over and over, which costs the user an unlock and nothing else.~~ *Amended by L29
+   (2026-12-01), when it is built:* `lock()` ends the caller's lease alone, and locking the vault for every app is the
+   user's, on encri's own screens.
 3. **Ids outside a grant answer *not found*.** An app that was given one folder cannot tell an id outside it from
    an id that does not exist.
 
@@ -74,6 +79,11 @@ the binder threads the file picker also needs.
 
 ## Amended since, as recorded in `amendments.md`
 
+- **L11's grant, rooted at the whole vault or one folder, is amended by L31 (2026-12-01)**: it may be any set of folders
+  and documents, for an app that sends `EXTRA_SEVERAL_ROOTS`. Designed, and not built.
+- **L11's `lock()`, which locked the vault for every app, is amended by L29 (2026-12-01)**: it ends the caller's lease
+  alone. And an app that holds no lease hears `STATUS_LOCKED` while the vault is open for another. Designed, and not
+  built: until it is, L11 says what encri does.
 - **L11's locked vault, which refused every app, is amended by L27 (2026-11-23)**: the backup app's session,
   `openBackup`, opens while the vault is locked. It is recognized from a record kept outside the vault's seal, and it
   reads no document, so a locked vault still hands no app anything a document holds.
