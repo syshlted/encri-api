@@ -73,6 +73,12 @@ val generatedFromAidl =
         listOf(name, "$name$*")
     }
 
+// Diagnostic for CI's coverage gate, never to be merged.
+val aidlRoot = file("src/main/aidl")
+println("aidl-diag: root=$aidlRoot exists=${aidlRoot.exists()} canonical=${aidlRoot.canonicalPath}")
+println("aidl-diag: tree=${fileTree(aidlRoot).files.size} files, first=${fileTree(aidlRoot).files.firstOrNull()}")
+println("aidl-diag: ${generatedFromAidl.size} patterns, first=${generatedFromAidl.take(4)}")
+
 kover {
     reports {
         filters {

@@ -72,6 +72,14 @@ jobs:
       - name: Coverage (Kover, per-module thresholds)
         run: scripts/hooks/gradle-task koverVerify
 
+      # Diagnostic for the coverage gate, never to be merged: the classes the contract's report measures.
+      - name: Diagnose the contract's coverage
+        if: always()
+        run: |
+          ./gradlew --console=plain --info :encri-contract:koverXmlReport | grep -iE 'aidl-diag|kover' | head -60
+          grep -o '<class name="[^"]*"' encri-contract/build/reports/kover/report.xml | sort | head -40
+          grep -c '<class name=' encri-contract/build/reports/kover/report.xml || true
+
       # L4, after encri D5: the per-module gates stop the average sliding, and this stops a change
       # arriving uncovered while a 90%-covered module absorbs it. Pull requests only — a push has
       # no base to diff against that means anything.
