@@ -72,6 +72,27 @@ jobs:
       - name: Coverage (Kover, per-module thresholds)
         run: scripts/hooks/gradle-task koverVerify
 
+      # Diagnostic for the coverage gate, never to be merged: what the contract's verify task is given.
+      - name: Diagnose the contract's coverage
+        if: always()
+        run: |
+          cat > "$RUNNER_TEMP/diag.gradle" <<'GROOVY'
+          gradle.taskGraph.whenReady { g ->
+              g.allTasks.findAll { it.path == ':encri-contract:koverCachedVerify' }.each { t ->
+                  def f = t.filters.get()
+                  println "verify-diag: excludesClasses=${f.excludesClasses.size()} first=${f.excludesClasses.take(3)}"
+                  println "verify-diag: includesClasses=${f.includesClasses.size()} inheritedFrom=${f.excludeInheritedFrom}"
+              }
+          }
+          GROOVY
+          ./gradlew --console=plain --info --init-script "$RUNNER_TEMP/diag.gradle" \
+            :encri-contract:koverXmlReport :encri-contract:koverVerify 2>&1 \
+            | grep -E -A3 'verify-diag|Task :encri-contract:kover(CachedVerify|XmlReport|Verify)|violated' || true
+          for f in encri-contract/build/kover/*.artifact encri-contract/build/kover/.artifact; do echo "== $f"; cat "$f"; done
+          grep -o '<class name="[^"]*"' encri-contract/build/reports/kover/report.xml | sort | head -20 || true
+          echo "classes in report: $(grep -c '<class name=' encri-contract/build/reports/kover/report.xml || true)"
+          find encri-contract/build/intermediates -name '*.class' -path '*javac*' | wc -l
+
       # L4, after encri D5: the per-module gates stop the average sliding, and this stops a change
       # arriving uncovered while a 90%-covered module absorbs it. Pull requests only — a push has
       # no base to diff against that means anything.
