@@ -1,6 +1,5 @@
 package com.systemhalted.encri.client.device
 
-import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -10,26 +9,20 @@ import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import android.system.Os
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.systemhalted.encri.api.IEncriService
 import com.systemhalted.encri.client.Availability
-import com.systemhalted.encri.client.ConnectResult
 import com.systemhalted.encri.client.Encri
 import com.systemhalted.encri.client.EncriConnection
 import com.systemhalted.encri.client.EncriResult
 import com.systemhalted.encri.client.EncriSession
 import com.systemhalted.encri.client.Failure
 import com.systemhalted.encri.client.NameConflict
-import com.systemhalted.encri.client.Right
-import com.systemhalted.encri.client.SessionOutcome
 import com.systemhalted.encri.client.VaultEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.AfterClass
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -74,7 +67,7 @@ class AgainstEncriTest {
 
     @Test
     fun step02TheSessionCarriesTheGrantTheUserGave() {
-        assertEquals(ALL_RIGHTS, session.grant.rights)
+        assertEquals(TheUser.ALL_RIGHTS, session.grant.rights)
         assertEquals("a whole-vault grant has no parent", null, session.grant.scope.parentId)
         // Rights and scope, not the scope's whole entry: the setup made a folder in it, so its count moved.
         val now = ok(blocking { session.refreshGrant() })
@@ -182,7 +175,7 @@ class AgainstEncriTest {
     /** A session outlives a lock, and a descriptor already open goes on serving across it (encri D120). */
     @Test
     fun step09ASessionOutlivesALockAndAnOpenDescriptorServesAcrossIt() {
-        assumeTrue("locking needs encriPassphrase to unlock again", passphrase != null)
+        assumeTrue("locking needs encriPassphrase to unlock again", TheUser.passphrase != null)
         val written = ok(blocking { session.list(folder) }).first { it.name == "written.bin" }
         ok(blocking { session.openRead(written.id) }).use { descriptor ->
             val events = CoroutineScope(Dispatchers.IO).async { session.events.first { it == VaultEvent.Locked } }
@@ -198,7 +191,7 @@ class AgainstEncriTest {
         }
         val unlocked = CoroutineScope(Dispatchers.IO).async { session.events.first { it == VaultEvent.Unlocked } }
         blocking { delay(SETTLE_MILLIS) }
-        unlock()
+        TheUser.unlock()
         assertEquals(VaultEvent.Unlocked, blocking { unlocked.await() })
         assertTrue(session.isOpen)
         assertEquals(folder, ok(blocking { session.stat(folder) }).id)
@@ -212,28 +205,18 @@ class AgainstEncriTest {
     }
 
     companion object {
-        private val instrumentation = InstrumentationRegistry.getInstrumentation()
-        private val context: Context = instrumentation.targetContext
-        private val passphrase: String? = InstrumentationRegistry.getArguments().getString("encriPassphrase")
-        private val screens = EncriScreens(instrumentation)
+        private val context: Context = TheUser.context
 
         private lateinit var connection: EncriConnection
         private lateinit var session: EncriSession
         private lateinit var folder: String
         private var deleted = false
 
-        private val ALL_RIGHTS = setOf(Right.READ, Right.WRITE, Right.CREATE, Right.DELETE, Right.MOVE)
-
         @BeforeClass
         @JvmStatic
         fun connectAndOpen() {
-            assumeTrue("encri is not installed here", Encri.availability(context) != Availability.NotInstalled)
-            connection =
-                when (val connected = blocking { Encri.connect(context) }) {
-                    is ConnectResult.Connected -> connected.connection
-                    else -> throw AssertionError("not connected to encri: $connected")
-                }
-            session = openSession()
+            connection = TheUser.connect()
+            session = TheUser.openSession(connection)
             folder =
                 ok(blocking { session.createFolder(session.grant.scope.id, FOLDER, NameConflict.PICK_FREE_NAME) }).id
         }
@@ -248,77 +231,6 @@ class AgainstEncriTest {
                 runCatching { blocking { session.delete(folder) } }
             }
             connection.close()
-        }
-
-        /** A session, asking the user — that is, encri's screens, pressed by [screens] — for what it needs. */
-        private fun openSession(): EncriSession {
-            repeat(ATTEMPTS) {
-                when (val outcome = blocking { connection.openSession() }) {
-                    is SessionOutcome.Opened -> {
-                        if (outcome.session.grant.rights == ALL_RIGHTS) return outcome.session
-                        outcome.session.close()
-                        authorize()
-                    }
-
-                    SessionOutcome.Locked -> {
-                        unlock()
-                    }
-
-                    SessionOutcome.NotAuthorized, SessionOutcome.AccessOff -> {
-                        authorize()
-                    }
-
-                    is SessionOutcome.Failed -> {
-                        throw AssertionError("encri would not open a session: $outcome")
-                    }
-                }
-            }
-            throw AssertionError("no session after $ATTEMPTS tries")
-        }
-
-        private fun unlock() {
-            val typed = needPassphrase()
-            ResultHost.start(context, requireNotNull(Encri.unlockIntent(context)))
-            screens.unlockWith(typed)
-            val answer =
-                requireNotNull(ResultHost.awaitAnswer(ANSWER_SECONDS)) { "encri's unlock screen never answered" }
-            assertEquals("the vault did not unlock", Activity.RESULT_OK, answer.resultCode)
-        }
-
-        private fun authorize() {
-            ResultHost.start(context, requireNotNull(Encri.authorizationIntent(context, ALL_RIGHTS)))
-            while (true) {
-                when (
-                    screens.whichOf(
-                        EncriScreens.UNLOCK_THE_VAULT,
-                        EncriScreens.TURN_ACCESS_ON,
-                        EncriScreens.ALLOW_THE_WHOLE_VAULT,
-                    )
-                ) {
-                    EncriScreens.UNLOCK_THE_VAULT -> {
-                        val typed = needPassphrase()
-                        screens.press(EncriScreens.UNLOCK_THE_VAULT)
-                        screens.unlockWith(typed)
-                    }
-
-                    EncriScreens.TURN_ACCESS_ON -> {
-                        screens.press(EncriScreens.TURN_ACCESS_ON)
-                    }
-
-                    else -> {
-                        screens.press(EncriScreens.ALLOW_THE_WHOLE_VAULT)
-                        break
-                    }
-                }
-            }
-            val answer =
-                requireNotNull(ResultHost.awaitAnswer(ANSWER_SECONDS)) { "encri's consent screen never answered" }
-            assertEquals(ALL_RIGHTS, Encri.authorizationResult(answer.resultCode, answer.data))
-        }
-
-        private fun needPassphrase(): String {
-            assumeTrue("encri's vault needs unlocking, and no encriPassphrase was given", passphrase != null)
-            return requireNotNull(passphrase)
         }
 
         private fun read(uri: Uri): ByteArray =
@@ -343,15 +255,6 @@ class AgainstEncriTest {
                     bitmap.recycle()
                 }.toByteArray()
 
-        private fun <T> ok(result: EncriResult<T>): T =
-            when (result) {
-                is EncriResult.Ok -> result.value
-                is EncriResult.Failed -> throw AssertionError("failed: $result")
-            }
-
-        private fun <T> blocking(block: suspend CoroutineScope.() -> T): T =
-            runBlocking { withTimeout(TIMEOUT_MILLIS, block) }
-
         private fun <R> ParcelFileDescriptor.use(block: (ParcelFileDescriptor) -> R): R =
             try {
                 block(this)
@@ -360,9 +263,6 @@ class AgainstEncriTest {
             }
 
         private const val FOLDER = "encri-api device test"
-        private const val ATTEMPTS = 4
-        private const val ANSWER_SECONDS = 60L
-        private const val TIMEOUT_MILLIS = 60_000L
         private const val SETTLE_MILLIS = 500L
         private const val OFFSET = 65_000
         private const val WINDOW = 10_000

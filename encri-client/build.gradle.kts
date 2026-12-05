@@ -19,6 +19,8 @@ android {
         // The device tests (L13): the client over a real Binder, against a stand-in in another process and
         // against encri itself.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // A second app for LeasesAcrossAppsTest (L29): the same test APK under another package, so another uid.
+        providers.gradleProperty("deviceTestPackage").orNull?.let { testApplicationId = it }
     }
 
     compileOptions {

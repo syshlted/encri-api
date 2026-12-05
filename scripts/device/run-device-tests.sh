@@ -12,6 +12,10 @@
 # the install), and over wireless adb its exit status says failed when every test passed. So the APK
 # is installed with -r, which keeps the grant, and the runner's own summary decides.
 #
+# LeasesAcrossAppsTest needs a second app (L29): the same test APK built again under another package, a
+# different uid to encri. It runs in that app between AgainstEncriTest, which leaves this app holding a lease,
+# and a last check here that the lease outlived the other app's lock.
+#
 # ADB overrides the adb command, e.g. ADB="adb -P 5038" for a phone on the host's USB (encri's notes).
 set -euo pipefail
 
@@ -21,10 +25,13 @@ encri_apk=${2:-}
 adb=(${ADB:-adb} -s "$serial")
 root=$(cd "$(dirname "$0")/../.." && pwd)
 apk="$root/encri-client/build/outputs/apk/androidTest/debug/encri-client-debug-androidTest.apk"
-runner=com.systemhalted.encri.client.test/androidx.test.runner.AndroidJUnitRunner
+first=com.systemhalted.encri.client.test
+another=com.systemhalted.encri.client.test.another
 
-(cd "$root" && ./gradlew --quiet :encri-client:assembleDebugAndroidTest)
 if [ -n "$encri_apk" ]; then "${adb[@]}" install -r "$encri_apk" > /dev/null; fi
+(cd "$root" && ./gradlew --quiet :encri-client:assembleDebugAndroidTest)
+"${adb[@]}" install -r -t "$apk" > /dev/null
+(cd "$root" && ./gradlew --quiet :encri-client:assembleDebugAndroidTest -PdeviceTestPackage="$another")
 "${adb[@]}" install -r -t "$apk" > /dev/null
 "${adb[@]}" shell input keyevent KEYCODE_WAKEUP
 
@@ -37,17 +44,23 @@ fi
 report=$(mktemp)
 trap 'rm -f "$report"' EXIT
 status=0
-for class in CrossProcessTest AgainstEncriTest; do
+leases=LeasesAcrossAppsTest
+for run in "$first CrossProcessTest" "$first AgainstEncriTest" \
+  "$another $leases#anotherAppsLeaseOpensNothingHereAndALockHereEndsOnlyThisAppsOwn" \
+  "$first $leases#thisAppsLeaseOutlivesAnotherAppsLock"; do
+  read -r package class <<< "$run"
   # One class per run: a comma-separated list of classes has been seen to run only the first (encri's notes).
   "${adb[@]}" shell am instrument -w -r "${args[@]}" \
-    -e class "com.systemhalted.encri.client.device.$class" "$runner" > "$report" 2>&1 || true
+    -e class "com.systemhalted.encri.client.device.$class" "$package/androidx.test.runner.AndroidJUnitRunner" \
+    > "$report" 2>&1 || true
+  class=${class%%#*}${package#"$first"}
   failed=$(grep -c 'INSTRUMENTATION_STATUS_CODE: -2' "$report" || true)
   skipped=$(grep -c 'INSTRUMENTATION_STATUS_CODE: -4' "$report" || true)
   if grep -q '^OK (' "$report"; then
-    printf '%-18s %s, %s skipped\n' "$class" "$(grep '^OK (' "$report")" "$skipped"
+    printf '%-28s %s, %s skipped\n' "$class" "$(grep '^OK (' "$report")" "$skipped"
     if [ "$skipped" != 0 ]; then grep -m1 'AssumptionViolatedException' "$report" | sed 's/^.*Exception: /  because: /'; fi
   else
-    printf '%-18s FAILED: %s failed\n' "$class" "$failed"
+    printf '%-28s FAILED: %s failed\n' "$class" "$failed"
     grep -E 'test=|stack=' "$report" | grep -B1 'stack=' | grep -v '^--' | head -20
     status=1
   fi
