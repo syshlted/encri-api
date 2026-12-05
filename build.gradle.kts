@@ -75,6 +75,14 @@ allprojects {
 subprojects {
     apply(plugin = "org.jetbrains.kotlinx.kover")
 
+    // Kover's verify result is cached and kept up to date by inputs that leave out the classes it measures: in
+    // encri-contract, whose classes are all the aidl tool's, nothing in them is the code, and CI was served a stale
+    // 14.79%. It takes a second, so it runs every time.
+    tasks.matching { it.name == "koverCachedVerify" }.configureEach {
+        outputs.doNotCacheIf("Kover's inputs leave out the classes it measures") { true }
+        outputs.upToDateWhen { false }
+    }
+
     // Real JVM default methods and no $DefaultImpls bridge, as in encri (D11): the bridge is dead
     // code no test can reach, and it counts against the coverage gates.
     tasks.withType<KotlinCompile>().configureEach {
