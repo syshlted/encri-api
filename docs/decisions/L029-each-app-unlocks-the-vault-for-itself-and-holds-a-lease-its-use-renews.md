@@ -4,7 +4,7 @@
 contract's half; encri's half is its D150. **Amends L11**: a session answers `STATUS_LOCKED` to an app that holds no
 lease, and `lock()` ends the caller's lease alone. Contract version 4. ~~**Nothing is built**; the user starts it in the
 next session, ahead of the rest of the queue (`ROADMAP.md`).~~ **The wire and the client are built (2026-12-05);
-encri's half is its D150.***
+encri's half is its D150; the two were run together across two apps on the G6 the same day.***
 
 #### What was asked
 
@@ -98,6 +98,9 @@ within 1 to 720. `PROTOCOL.md` describes leases, the unlock, `lock()`, `renew()`
 client has no reader for the minutes `RESULT_OK` carries, since `renew()` tells the time left; and, as first
 written, owed in this repository, in order: the method, `LeaseResult` and `VERSION` 4, with `WireNamesTest`
 and the append-only check; the client's `renew()` and its handling of a lease that ends; `PROTOCOL.md` rewritten for
-the unlock, `lock()` and handoffs; and `AgainstEncriTest` checking that one app's lease neither opens nor ends
-another's, once encri has built D150. Whether Encri Files and Encri Images work unchanged, as the second point of
-*The wire* expects, is to be run on a phone, not assumed.
+the unlock, `lock()` and handoffs; and ~~`AgainstEncriTest` checking that one app's lease neither opens nor ends
+another's, once encri has built D150~~ **`LeasesAcrossAppsTest`, beside it, on the G6 (API 28), 2026-12-05, against
+encri at encri-core `2fed6d4`: the test APK built again under a second package, refused as locked while the first
+app held a lease, then unlocking and locking for itself, after which the first app still opened a session. Breaking
+encri's `lock()` or its check at `openSession` fails it.** Whether Encri Files and Encri Images work unchanged, as
+the second point of *The wire* expects, is to be run on a phone, not assumed.

@@ -70,8 +70,9 @@ item 3~~ **was built 2026-10-23 as encri D120**.
     `ACTION_UNLOCK` promise, so it lands before the first `v*` tag freezes them. In order: `renew()`, `LeaseResult` and
     `VERSION` 4, with `WireNamesTest` and the append-only check; the client's `renew()` and an ended lease;
     `PROTOCOL.md` rewritten; then, once encri has built D150, `AgainstEncriTest` showing that one app's lease neither
-    opens nor ends another's. **Built here 2026-12-05**: the wire, the client and `PROTOCOL.md`; `AgainstEncriTest`
-    is next, against encri's build. Encri Files, Encri Images, encriox and Encri Backup each carry their own item.
+    opens nor ends another's. **Built here 2026-12-05**: the wire, the client and `PROTOCOL.md`; ~~`AgainstEncriTest`
+    is next~~ **`LeasesAcrossAppsTest` passed on the G6 the same day**, against encri's build. Encri
+    Files, Encri Images, encriox and Encri Backup each carry their own item.
 11. **Append, after the leases** (L30, encri D151): `openAppend`, `RIGHT_APPEND` and the registry's `append`, with the
     same tests, and `AgainstEncriTest` appending from two sessions at once. It is the log encri D152's automation app
     needs.

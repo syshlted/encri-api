@@ -4,6 +4,18 @@ What happened, newest first. Why is in `docs/decisions/`, and what is next is in
 
 ## Unreleased
 
+### One app's lease checked against another's, on a phone (2026-12-05)
+
+**L29 run against encri's half** (encri D150, at encri-core `2fed6d4`): `LeasesAcrossAppsTest` runs the client as two
+apps, this test APK and the same APK built again under a second package. The second app is refused as locked while
+the first holds a lease, unlocks for itself and locks; the first then opens a session with no screen. On the G6
+(API 28): that, and `CrossProcessTest` and `AgainstEncriTest` 10 of 10 each, `AgainstEncriTest`'s first runs there.
+Breaking encri's `lock()` or its lease check at `openSession` fails it. `run-device-tests.sh` builds, installs and
+runs both apps; the unlock and consent steps moved from `AgainstEncriTest` into `TheUser` (`f66b97f`).
+
+**Fixed:** the device tests had not compiled since contract version 4, because `StandInEncri` lacked `renew()`
+(`785ca70`).
+
 ### Contract version 4: a lease per app (2026-12-05)
 
 **L29 built here**: `IEncriSession.renew()`, appended after `handOffNamed`, answers a `LeaseResult` with the time the
@@ -13,7 +25,7 @@ client gains `EncriSession.renew()`, refused below version 4 without asking, and
 `lock()`, `Failure.LOCKED` and the events now say they are the app's own lease. `PROTOCOL.md` describes version 4.
 `WireNamesTest` pins the new names; 217 unit tests pass, with ktlint, detekt and the coverage gates.
 
-**Known issues:** `AgainstEncriTest` across two apps waits for encri's half (encri D150).
+**Known issues:** ~~`AgainstEncriTest` across two apps waits for encri's half (encri D150).~~ Run 2026-12-05, above.
 
 ### Every screen's Intent is given only for a trusted encri (2026-12-03)
 

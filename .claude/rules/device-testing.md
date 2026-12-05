@@ -8,10 +8,10 @@ paths:
 # Device tests and the shared-memory spike — component brief
 
 The client over a real Binder: `CrossProcessTest` against `StandInEncri` and `OlderEncri`, `AgainstEncriTest` against
-the encri installed on a phone, with `EncriScreens` and `ResultHost` to drive encri's screens; the shared-memory spike
-(`SharedMemorySpikeTest`, `SpikeService`); `scripts/device/run-device-tests.sh` for phones; and `instrumented.yml`,
-which runs the stand-in suite on emulators. Each service runs in a process of its own. This brief is level 1; full
-records are in `docs/decisions/`.
+the encri installed on a phone, `LeasesAcrossAppsTest` across two apps, with `TheUser`, `EncriScreens` and `ResultHost`
+to drive encri's screens; the shared-memory spike (`SharedMemorySpikeTest`, `SpikeService`);
+`scripts/device/run-device-tests.sh` for phones; and `instrumented.yml`, which runs the stand-in suite on emulators.
+Each service runs in a process of its own. This brief is level 1; full records are in `docs/decisions/`.
 
 ## Rules that hold here
 - **Two classes, because there are two questions.** `CrossProcessTest` binds `StandInEncri` (`:standin`) and
@@ -19,6 +19,11 @@ records are in `docs/decisions/`.
   `AgainstEncriTest` runs against the encri on the phone from this test's own package: a different uid, the real
   service, the real consent screen and the vault's own AppFuse descriptors. Without encri it skips itself, which is
   what CI sees, encri being closed source (encri D116). (L13)
+- **`LeasesAcrossAppsTest` takes two apps and three runs, in order**: this test APK, and the same APK built again as
+  `com.systemhalted.encri.client.test.another` with `-PdeviceTestPackage`, a second uid to encri. `AgainstEncriTest`
+  leaves the first app holding a lease; the second app is refused as locked, unlocks for itself and locks; then the
+  first app opens a session with no screen, the witness that its lease lived all through. Each method skips in the
+  wrong app; the script builds and installs both and runs each method by name. (L29)
 - **One seam, and nothing public**: `ServiceBinding.connect` takes the bind intent and the package to expect, so the
   stand-in suite then follows exactly the path an app takes. (L13)
 - **On a phone, `run-device-tests.sh <serial> [encri APK]`, never `connectedDebugAndroidTest`.** The Gradle task
@@ -26,7 +31,8 @@ records are in `docs/decisions/`.
   lies. The script installs with `-r` and runs one class per `am instrument`. CI uses the Gradle task, where neither
   applies. (L13)
 - **`AgainstEncriTest` is ten ordered steps sharing one session**, from trust to a deleted folder, and leaves nothing
-  in the vault but the grant encri keeps for this install, so a second run needs no consent screen. (L13)
+  in the vault but the grant encri keeps for this install, so a second run needs no consent screen, and a lease, which
+  `LeasesAcrossAppsTest` needs. (L13, L29)
 - **It types and presses only in a window whose package is encri's**, through the accessibility tree, matched on
   encri's English words with case aside, and the host starts into a cleared task. (L13)
 - **The vault's passphrase comes in `ENCRI_PASSPHRASE`**, passed as an instrumentation argument, so it is in the
@@ -54,6 +60,9 @@ records are in `docs/decisions/`.
   no size, which no mapping fits. (L14)
 - The slow round trips on the G6 and the A20 are the phones' state, a little core woken for each call, not the code
   (encri D12, D40). (L14)
+- Contract version 4 added `renew()` to the session and `StandInEncri` did not have it, so the device tests stopped
+  compiling: the hooks and `allUnitTests` never compile `androidTest`, and only `instrumented.yml` would have said.
+  Compile `:encri-client:compileDebugAndroidTestKotlin` after a change to the contract. (L29)
 
 ## Measured, not assumed
 - `CrossProcessTest` 10 of 10 on the G6 (28), the S9 (29), the A20 (30) and the API 27 emulator. `AgainstEncriTest` 10
@@ -64,6 +73,11 @@ records are in `docs/decisions/`.
   2026-11-11. (L24)
 - Making `EncriSession.handOff` ignore `withNames` fails step 7 alone on the A20,
   `expected:<[handed].txt> but was:<[47bfd8b3cf5c].txt>`; restored, 10 of 10. (L24)
+- Against encri at encri-core `2fed6d4`, which has built leases (encri D150), on the G6 (28), 2026-12-05:
+  `CrossProcessTest` and `AgainstEncriTest` 10 of 10, `AgainstEncriTest`'s first runs at API 28, and both runs of
+  `LeasesAcrossAppsTest`. With encri's `lock()` locking the whole vault, the first app's last run fails, *this app's
+  lease ended with another app's*; with no lease check at `openSession`, the second app's fails, *the first app's
+  lease opened the vault for this one*. Restored, all pass. (L29)
 - Over a real Binder: an unknown transaction reads as 0; killing encri's process ends the session and Android rebinds;
   a refused write gets `EPIPE` and no SIGPIPE; `closeWithError` reaches the other process's `checkError`. (L13)
 - An open descriptor goes on serving across a lock; the session answers `LOCKED`, and the same session works after
@@ -84,15 +98,16 @@ records are in `docs/decisions/`.
 | L14 | The spike, its numbers, and the read path not built; one veto flag |
 | L23 | Two promises `AgainstEncriTest` does not check yet |
 | L24 | A handoff's name read both ways, run at API 30 and 33 |
+| L29 | `LeasesAcrossAppsTest`: one app's lease neither opens nor ends another's |
 | L2, L8 | The zero, under Robolectric then over a real Binder |
 | L12 | The client behaviours the device tests confirm |
 | L3 | The instrumented matrix, added by L13 |
 | encri D22, D40, D116, D120, D121, D125 | Bench method; closed source; the service; preview size; secure windows |
 
 ## Open here
-- `AgainstEncriTest` has not run on the G6, which has no encri and a secure keyguard, or on the S24.
-- `AgainstEncriTest` checks neither of L23's promises yet. The deleted folder needs a second package to delete it, and
-  encri to end the session (encri B143).
+- `AgainstEncriTest` has not run on the S24. On the G6 it needs the pattern keyguard down, as it was on 2026-12-05.
+- `AgainstEncriTest` checks neither of L23's promises yet. The deleted folder needs a second package to delete it, which
+  `LeasesAcrossAppsTest`'s second app could be, and encri to end the session (encri B143).
 - memfd-backed `SharedMemory` is unmeasured; the S24 is the phone that would say. The read path is not built (L14,
   flagged). Sequential reads, where AppFuse has readahead, were not measured.
 
