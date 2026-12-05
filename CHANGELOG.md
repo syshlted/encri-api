@@ -4,15 +4,16 @@ What happened, newest first. Why is in `docs/decisions/`, and what is next is in
 
 ## Unreleased
 
-### CI's coverage gate measures the code again (2026-12-05)
+### CI's coverage gate: a stale result fixed, a failure left (2026-12-05)
 
 **Fixed:** CI on `master` failed `encri-contract`'s coverage gate at 14.79% against 90%, which is the figure with the
 aidl filter off, while every build on a workstation passed. Kover's `koverCachedVerify` is cached, and called up to
-date, by inputs that leave out the classes it measures; Kover sees no source in `encri-contract`, so nothing in its
-key is the code. One CI job wrote a fresh report that measured no class, then failed verification at 14.79% from the
-cache. The task now runs every time, in the root `build.gradle.kts` (`8a0a170`). Found with a draft pull request
-that printed the filters and the task's key in CI, then closed; three CI runs with the fix pass, one in the file
-order that had failed. Which run first stored the 14.79% is not known: the first failing run printed nothing.
+date, by inputs that leave out the classes it measures, and Kover sees no source in `encri-contract`: one CI job
+wrote a fresh report that measured no class, then failed verification at 14.79% from the cache. The task now runs
+every time, in the root `build.gradle.kts` (`8a0a170`). Found with two draft pull requests that printed the filters,
+the task's key, Kover's artifacts and the measured classes in CI, both closed.
+
+**Known issue:** the gate still fails now and then in CI with the result computed fresh (`ROADMAP.md`, *Bugs*).
 
 ### One app's lease checked against another's, on a phone (2026-12-05)
 

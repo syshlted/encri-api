@@ -118,6 +118,8 @@ with what differs here. This brief is level 1; full records are in `docs/decisio
 | encri D7, D11, D115, D116, D119, D126 | Pinned actions and no squash; the aggregate; the licence; reproducible releases; Kotlin; encri's pin of this repository |
 
 ## Open here
+- `encri-contract`'s coverage gate fails now and then in CI at 14.79%, the result computed fresh; never on a
+  workstation (`ROADMAP.md`, *Bugs*). Rerun a failed coverage step on that module once before believing it.
 - When the repository is pushed (`ROADMAP.md`): branch protection with force pushes refused again, merges without
   squash, the setting that refuses an unpinned action, and whether the first CodeQL baseline lists the aidl tool's Java.
 - `gradle/osv-scanner.toml`'s entries expire on 2027-01-22; each is renewed only if its reason still holds.

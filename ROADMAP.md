@@ -134,7 +134,11 @@ item 3~~ **was built 2026-10-23 as encri D120**.
 
 ## Bugs
 
-None open.
+- **S4: `encri-contract`'s coverage gate fails now and then in CI, at 14.79% against 90%.** That is the figure with
+  the aidl filter off. With the verify task no longer cached (`8a0a170`), `cb4d6e6`'s first CI run still failed and
+  its rerun passed; eight other runs of the same code passed. Never seen on a workstation in 44 runs, CI's step
+  sequence in one daemon and a fresh clone included. A failing run's own `--info` output is what is missing: CI runs
+  Gradle quietly. Until then a failed coverage step on this module is rerun once before it is believed.
 
 ## Later
 
