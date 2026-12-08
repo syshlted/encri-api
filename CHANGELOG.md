@@ -4,6 +4,13 @@ What happened, newest first. Why is in `docs/decisions/`, and what is next is in
 
 ## Unreleased
 
+### encriox in the registry (2026-12-08)
+
+encriox's entry is reviewed and on `master`: L28's three flags confirmed, the floor `2016198656` kept, `delete` among
+its rights, and its source its own repository. encri recognizes it once its pin names this commit; until then, and
+on a phone whose encri is older, encriox is an app encri has not reviewed. encriox's first release, waiting to be
+signed, is version code `2016200767`, above the floor.
+
 ### CI's coverage gate: a stale result fixed, a failure left (2026-12-05)
 
 **Fixed:** CI on `master` failed `encri-contract`'s coverage gate at 14.79% against 90%, which is the figure with the

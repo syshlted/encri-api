@@ -1,9 +1,10 @@
 # L28 — encriox in the registry, under a key of its own
 
-*2026-11-27 · proposed for review on a branch, `registry-encriox`, not on `master`, and **flagged for veto on three
-points** (below). Fills what encriox's W17 asked of this repository: its entry, filed as soon as its key exists, with
-a floor (W8, encri D130). The registry is this repository's to review (L15), so the entry waits for the user's
-review and merge; encri recognizes it only once its pin names a commit that has it.*
+*2026-11-27 · proposed for review on a branch, `registry-encriox`, and **flagged for veto on three points**
+(below), **all three confirmed 2026-12-08** ("The 3 flags are ok."), and merged to `master` that day. Fills what
+encriox's W17 asked of this repository: its entry, filed as soon as its key exists, with a floor (W8, encri D130). The
+registry is this repository's to review (L15); encri recognizes the entry only once its pin names a commit that has
+it.*
 
 **The key exists.** encriox's own app signing key, `encriox-app-signing`, was made on 2026-11-20 by the suite's key
 tool, with a code transparency key of its own; its certificate is in the superproject's `keys/certs/`, SHA-256
@@ -25,6 +26,8 @@ before it was ever signed with its key. The validator says the entry back.
 its own. **The registry's README** counts two apps.
 
 #### Flagged for veto
+
+**All three confirmed by the user, 2026-12-08.**
 
 1. **The floor is today's first hour**, not the version code of encriox's first signed release, which does not exist
    yet: a later floor can only refuse more. Raising it to that release's code once it is signed is the stricter

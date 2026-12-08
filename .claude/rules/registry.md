@@ -38,7 +38,7 @@ records are in `docs/decisions/`.
 - **Its public API is `api/encri-registry.api`**, dumped and checked like the client's. (L16)
 - **Encri Files is the one entry**: developer SystemHalted, its source on GitHub, the certificate `BA:30:D5:EE…4C:CC:49`,
   all five rights, from version 1000, its first. (L22)
-- **encriox is the second**, on the branch `registry-encriox` until it is reviewed: under a key of its own,
+- **encriox is the second**, reviewed and merged 2026-12-08: under a key of its own,
   `EB:4C:BE:30…E1:4F`, for `read write create delete`, from `2016198656`, a Fenix version code of 2026-11-27's first
   hour. (L28)
 - **`FINGERPRINTS.md` lists each app's package and signing certificate**, as a table and as AppVerifier's lines, and
